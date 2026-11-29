@@ -1,0 +1,3 @@
+# Arquivos com dados pessoais: NUNCA publicar
+contas-*.json
+*backup*.json

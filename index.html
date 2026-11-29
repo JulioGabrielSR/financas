@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- Faz a página se ajustar à tela do celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Minhas Finanças</title>
+  <meta name="theme-color" content="#111827">
+  <!-- Arquivos que permitem "Adicionar à tela inicial" -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icone.svg">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+  <!-- ===== TELA DE BLOQUEIO (PIN) ===== -->
+  <div id="bloqueio" class="bloqueio" hidden>
+    <p class="cadeado"><i data-ic="cadeado"></i></p>
+    <p>Digite seu PIN</p>
+    <div id="pontos" class="pontos"></div>
+    <div id="teclado" class="teclado"></div>
+  </div>
+
+  <!-- ===== TOPO: mês e saldo ===== -->
+  <header class="topo">
+    <div class="mes">
+      <button id="mesAnterior" aria-label="Mês anterior"><i data-ic="esquerda"></i></button>
+      <span id="mesAtual">Mês</span>
+      <button id="mesSeguinte" aria-label="Próximo mês"><i data-ic="direita"></i></button>
+    </div>
+    <!-- Cartão colorido com o saldo -->
+    <div class="cartao-saldo">
+      <p class="rotulo">Saldo do mês <button id="olho" class="olho" aria-label="Esconder valores"><i data-ic="olho"></i></button></p>
+      <p id="saldo" class="saldo">R$ 0,00</p>
+      <div class="resumo">
+        <div><span class="seta"><i data-ic="cima"></i></span><span><small>Entradas</small><b id="totalEntradas">R$ 0,00</b></span></div>
+        <div><span class="seta"><i data-ic="baixo"></i></span><span><small>Saídas</small><b id="totalSaidas">R$ 0,00</b></span></div>
+      </div>
+      <p id="faltaPagar" class="falta"></p>
+    </div>
+    <!-- Aviso de contas vencendo/atrasadas (toque para ver as contas) -->
+    <button id="alertaVenc" class="alerta-venc" hidden></button>
+  </header>
+
+  <!-- Avisos rápidos que aparecem e somem -->
+  <div id="aviso" class="aviso"></div>
+
+  <main>
+    <!-- ===== ABA: LANÇAMENTOS ===== -->
+    <section id="abaLista" class="aba ativa">
+      <div class="busca">
+        <label class="campo-busca"><i data-ic="busca"></i><input id="busca" type="search" placeholder="Buscar (ex.: pizza)"></label>
+        <select id="filtroCat"></select>
+      </div>
+      <p id="infoBusca" class="dica" hidden></p>
+      <ul id="lista" class="lista"></ul>
+      <p id="vazio" class="vazio">Nenhum lançamento neste mês.<br>Toque no <b>+</b> para adicionar.</p>
+    </section>
+
+    <!-- ===== ABA: CONTAS (a pagar, parcelas e contas fixas) ===== -->
+    <section id="abaContas" class="aba">
+      <div class="cartao-contas">
+        <div class="cabeca"><b id="contasTitulo">Contas do mês</b><span id="contasPct">0%</span></div>
+        <div class="trilho"><div id="contasBarra" class="cheio" data-w="0"></div></div>
+        <div class="numeros"><span>Pago <b id="contasPago">R$ 0,00</b></span><span>Falta <b id="contasFalta">R$ 0,00</b></span></div>
+      </div>
+
+      <h2>Por ordem de vencimento</h2>
+      <p class="dica">Toque no círculo para marcar como paga.</p>
+      <ul id="listaContas" class="lista"></ul>
+      <p id="vazioContas" class="vazio">Nenhuma conta neste mês.</p>
+
+      <h2>Parcelas em andamento</h2>
+      <p id="parcelasTotal" class="dica"></p>
+      <ul id="listaParcelas" class="metas"></ul>
+      <p id="vazioParcelas" class="dica">Nenhuma parcela em andamento.</p>
+
+      <h2>Contas fixas (todo mês)</h2>
+      <p class="dica">Entram sozinhas em cada mês, no dia do vencimento, como "a pagar".</p>
+      <ul id="listaFixas" class="cats"></ul>
+      <form id="formFixa" class="cartao-form">
+        <label>Nome
+          <input id="fixaNome" type="text" placeholder="Ex.: Internet" maxlength="40" required>
+        </label>
+        <div class="duas">
+          <label>Valor (R$)
+            <input id="fixaValor" type="text" inputmode="decimal" placeholder="0,00" required>
+          </label>
+          <label>Dia
+            <input id="fixaDia" type="number" min="1" max="31" inputmode="numeric" placeholder="5" required>
+          </label>
+        </div>
+        <label>Categoria
+          <select id="fixaCat"></select>
+        </label>
+        <button class="botao">+ Adicionar conta fixa</button>
+      </form>
+    </section>
+
+    <!-- ===== ABA: RECEBIDOS (pagamentos que entram, sem data fixa) ===== -->
+    <section id="abaRecebidos" class="aba">
+      <div class="cartao-receb">
+        <small id="recebMes">Recebido no mês</small>
+        <b id="recebTotal">R$ 0,00</b>
+        <span id="recebInfo"></span>
+        <span id="recebMedia" class="media"></span>
+      </div>
+
+      <h2>Novo recebimento</h2>
+      <form id="formReceb" class="cartao-form">
+        <label>Nome
+          <input id="recebNome" type="text" placeholder="Ex.: Cliente João" maxlength="60" required>
+        </label>
+        <!-- Nomes que você já usou (toque para preencher) -->
+        <div id="recebRapidos" class="rapidos"></div>
+        <label>Categoria
+          <select id="recebCat"></select>
+        </label>
+        <div class="duas">
+          <label>Valor (R$)
+            <input id="recebValor" type="text" inputmode="decimal" placeholder="0,00" required>
+          </label>
+          <label>Data
+            <input id="recebData" type="date" required>
+          </label>
+        </div>
+        <button class="botao">+ Adicionar recebimento</button>
+      </form>
+
+      <h2>Recebidos no mês</h2>
+      <ul id="listaReceb" class="lista"></ul>
+      <p id="vazioReceb" class="vazio">Nenhum recebimento neste mês.</p>
+
+      <h2>Por plataforma</h2>
+      <div class="segmento" id="periodoPlat">
+        <button type="button" data-periodo="mes" class="ativo">Este mês</button>
+        <button type="button" data-periodo="ano">Este ano</button>
+      </div>
+      <p id="platTotal" class="dica"></p>
+      <ul id="plataformas" class="barras"></ul>
+    </section>
+
+    <!-- ===== ABA: GASTOS POR CATEGORIA ===== -->
+    <section id="abaCategorias" class="aba">
+      <h2>Gastos por categoria</h2>
+      <div id="comparacao" class="comparacao"></div>
+      <div id="pizza" class="pizza"><div class="furo"><small>Total</small><b id="pizzaTotal">R$ 0</b></div></div>
+      <ul id="graficoCategorias" class="barras"></ul>
+      <p id="vazioCategorias" class="vazio">Sem gastos neste mês.</p>
+
+      <h2 id="tituloAno">Resumo do ano</h2>
+      <div id="anoTotais" class="ano-totais"></div>
+      <div id="graficoAno" class="grafico-ano"></div>
+      <p class="dica legenda"><i class="e"></i> Entradas <i class="s"></i> Saídas · toque num mês para abrir</p>
+    </section>
+
+    <!-- ===== ABA: METAS DE ECONOMIA ===== -->
+    <section id="abaMetas" class="aba">
+      <h2>Metas de economia</h2>
+      <form id="formMeta" class="linha-form">
+        <input id="metaNome" type="text" placeholder="Ex.: PC novo" maxlength="40" required>
+        <input id="metaAlvo" type="text" inputmode="decimal" placeholder="R$ 4.000" required>
+        <button class="botao mini">Criar</button>
+      </form>
+      <p class="dica">Ao guardar, o valor sai do saldo do mês (categoria Metas).</p>
+      <ul id="listaMetas" class="metas"></ul>
+      <p id="vazioMetas" class="vazio">Nenhuma meta ainda.</p>
+    </section>
+
+    <!-- ===== ABA: AJUSTES ===== -->
+    <section id="abaAjustes" class="aba">
+      <h2>Aparência</h2>
+      <label class="campo">Tema
+        <select id="tema">
+          <option value="auto">Automático (igual ao celular)</option>
+          <option value="escuro">Escuro</option>
+          <option value="claro">Claro</option>
+        </select>
+      </label>
+
+      <label class="campo">Cor principal</label>
+      <div id="cores" class="cores"></div>
+
+      <h2>Segurança</h2>
+      <button id="definirPin" class="botao secundario">Definir PIN</button>
+      <button id="removerPin" class="botao perigo" hidden>Remover PIN</button>
+
+      <h2>Categorias</h2>
+      <p class="dica">Toque no lápis para renomear ou trocar o ícone.</p>
+      <h3>Saídas</h3>
+      <ul id="catsSaida" class="cats"></ul>
+      <h3>Entradas</h3>
+      <ul id="catsEntrada" class="cats"></ul>
+      <form id="formCat" class="linha-form">
+        <button type="button" id="catIcone" class="botao-icone" data-valor="caixa" aria-label="Escolher ícone"></button>
+        <input id="catNome" type="text" placeholder="Nova categoria" maxlength="25" required>
+        <select id="catTipo"><option value="saida">Saída</option><option value="entrada">Entrada</option></select>
+        <button class="botao mini">+</button>
+      </form>
+
+      <h2>Backup</h2>
+      <p class="dica">Os dados ficam só neste celular. Faça backup de vez em quando.</p>
+      <button id="exportar" class="botao">Exportar backup</button>
+      <label class="botao secundario">
+        Importar backup
+        <input id="importar" type="file" accept=".json" hidden>
+      </label>
+      <h2>Apagar tudo</h2>
+      <button id="apagarTudo" class="botao perigo">Apagar lançamentos e metas</button>
+    </section>
+  </main>
+
+  <!-- Botão redondo de adicionar -->
+  <button id="abrirForm" class="fab" aria-label="Novo lançamento"><i data-ic="mais"></i></button>
+
+  <!-- ===== MENU DE BAIXO ===== -->
+  <nav class="menu">
+    <button data-aba="abaLista" class="ativo"><i data-ic="extrato"></i><span>Extrato</span></button>
+    <button data-aba="abaContas"><i data-ic="recibo"></i><span>Contas</span></button>
+    <button data-aba="abaRecebidos"><i data-ic="carteira"></i><span>Recebidos</span></button>
+    <button data-aba="abaCategorias"><i data-ic="grafico"></i><span>Resumo</span></button>
+    <button data-aba="abaMetas"><i data-ic="alvo"></i><span>Metas</span></button>
+    <button data-aba="abaAjustes"><i data-ic="ajustes"></i><span>Ajustes</span></button>
+  </nav>
+
+  <!-- ===== JANELA DE NOVO LANÇAMENTO ===== -->
+  <dialog id="janela">
+    <form id="form" method="dialog">
+      <h2 id="tituloForm">Novo lançamento</h2>
+
+      <div class="tipo">
+        <label><input type="radio" name="tipo" value="saida" checked><span>Saída</span></label>
+        <label><input type="radio" name="tipo" value="entrada"><span>Entrada</span></label>
+      </div>
+
+      <!-- Botões de lançamento rápido (as descrições mais usadas) -->
+      <div id="rapidos" class="rapidos"></div>
+
+      <div class="duas">
+        <label>Valor (R$)
+          <input id="valor" type="text" inputmode="decimal" placeholder="0,00" required>
+        </label>
+        <label id="campoParcelas">Parcelas
+          <input id="parcelas" type="number" min="1" max="72" value="1" inputmode="numeric">
+        </label>
+      </div>
+      <p id="dicaParcelas" class="dica" hidden></p>
+      <label>Descrição
+        <input id="descricao" type="text" placeholder="Ex.: Mercado" maxlength="60">
+      </label>
+      <label>Categoria
+        <select id="categoria"></select>
+      </label>
+      <label>Data
+        <input id="data" type="date" required>
+      </label>
+      <!-- Só aparece em saídas -->
+      <label id="campoPago" class="interruptor">
+        <input id="pago" type="checkbox">
+        <span class="trilho-int"></span>
+        <span>Já está pago</span>
+      </label>
+
+      <div class="acoes">
+        <button type="button" id="cancelar" class="botao secundario">Cancelar</button>
+        <button type="submit" class="botao">Salvar</button>
+      </div>
+      <button type="button" id="excluir" class="botao perigo" hidden>Excluir lançamento</button>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA DE PERGUNTA (confirmações e campos do app) ===== -->
+  <dialog id="pergunta" class="pergunta">
+    <p id="perguntaTexto"></p>
+    <input id="perguntaCampo" type="text" hidden>
+    <div id="perguntaBotoes" class="pergunta-botoes"></div>
+  </dialog>
+
+  <script src="icones.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

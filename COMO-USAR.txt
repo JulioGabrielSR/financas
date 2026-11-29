@@ -1,0 +1,72 @@
+MINHAS FINANÇAS — COMO USAR
+===========================
+
+O QUE É
+- App de controle de gastos pessoal. Funciona no navegador do celular e pode
+  ser instalado na tela inicial como um aplicativo. Funciona sem internet.
+- Os dados ficam SÓ no celular. Use "Ajustes > Exportar backup" de vez em quando.
+
+FUNÇÕES
+- 📋 Lançamentos: entradas e saídas do mês. Toque num item para editar.
+  Busca (ex.: "pizza") e filtro de categoria procuram em TODOS os meses.
+- Parcelas: em uma saída nova, coloque o valor DE CADA parcela e o número
+  de parcelas. Ex.: 150 + 12 parcelas → 12 lançamentos, um por mês.
+  Ao excluir uma parcela, o app pergunta se apaga todas.
+- Botões rápidos: na janela de lançamento aparecem as descrições que você
+  mais usa. Toque num deles e depois em Salvar.
+- 🧾 Contas: contas do mês por ordem de vencimento. Toque no círculo para
+  marcar como paga. Em Extrato, a etiqueta "A pagar"/"Atrasada" também marca.
+  No formulário, "Já está pago" (data de hoje/passada já vem ligado).
+  · Parcelas em andamento: quanto falta e quando termina cada uma.
+  · Contas fixas: entram sozinhas todo mês como "a pagar". ✏️ muda valor/dia.
+- Aviso no topo: contas atrasadas, que vencem hoje e nos próximos 7 dias.
+- 📊 Resumo: categorias + "Resumo do ano" (toque num mês para abrir).
+- 💵 Recebidos: também mostra a média dos últimos 3 meses e o total por
+  plataforma (este mês / este ano).
+- 💵 Recebidos: para pagamentos sem data fixa. Coloque Nome, Categoria
+  (Incentive, Cinefy, YouTube, Twitch, Outros), Valor e Data e toque em
+  "Adicionar". Vira uma entrada e soma no saldo. Para mudar essas
+  categorias, edite CATS_RECEB no topo do app.js.
+- 👁 no topo: esconde/mostra os valores (para usar em público).
+- 📊 Categorias: pizza + barras dos gastos e comparação com o mês passado.
+- 🎯 Metas: crie uma meta (ex.: PC novo, 4000). "Guardar" tira o valor do
+  saldo do mês (categoria Metas) e soma na meta. "Retirar" faz o contrário.
+- ⚙️ Ajustes: tema claro/escuro, cor principal, PIN, categorias, backup.
+  Cada categoria tem um ícone desenhado (toque no lápis para trocar).
+
+ÍCONES E CORES
+- Os ícones ficam em icones.js (desenhos SVG). Cor de cada categoria:
+  CORES_CATEGORIAS nesse arquivo. Cores principais do app: CORES_TEMA
+  no app.js.
+
+PIN
+- Pedido ao abrir o app e quando ele fica mais de 1 minuto em segundo plano.
+- Se esquecer o PIN: não tem como recuperar pelo app. Seria preciso apagar
+  os dados do site no navegador (perde tudo). Por isso, faça backup.
+- Protege contra curiosos, mas não é criptografia.
+
+ARQUIVOS
+- index.html   → a tela do app
+- estilo.css   → cores e visual (as cores ficam no topo, em :root)
+- app.js       → lógica. CATEGORIAS_PADRAO (topo) só vale na 1ª vez;
+                 depois as categorias são editadas em Ajustes, no app.
+- sw.js        → faz funcionar offline. Se mudar qualquer arquivo, aumente
+                 VERSAO = "financas-v2" para "financas-v3" (e assim por diante).
+- manifest.json, icone.svg → nome e ícone na tela inicial.
+
+COMO COLOCAR NO CELULAR
+O celular precisa abrir o app por um endereço https. Jeito mais fácil:
+1. Entre em https://app.netlify.com/drop
+2. Arraste a pasta "App Financas" inteira.
+3. Abra o endereço gerado no celular (Chrome no Android / Safari no iPhone).
+4. Android: menu ⋮ > "Adicionar à tela inicial" (ou "Instalar app").
+   iPhone: botão Compartilhar > "Adicionar à Tela de Início".
+
+IMPORTANTE: os dados ficam ligados ao endereço. Se trocar de endereço,
+exporte o backup antes e importe no novo.
+
+TESTAR NO PC
+- Rode o servidor "financas" (porta 8769) e abra http://localhost:8769
+
+ADICIONAR UMA CATEGORIA
+No app: Ajustes > Categorias > escreva emoji + nome > "+".
