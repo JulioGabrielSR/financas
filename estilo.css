@@ -578,10 +578,12 @@ html[data-tema="escuro"] .codigo { color: color-mix(in srgb, var(--destaque) 60%
    - brilho que passa por cima, leve "levantada" ao passar o dedo/mouse
    - onda que sai do ponto tocado (feita no app.js)
    ===================================================== */
-.botao, .chip, .menu button, .fab, .botao-mini, .check, .segmento button,
+.botao, .chip, .menu button, .botao-mini, .check, .segmento button,
 .teclado button, .mes button, .botao-icone, .grade-icones button, .tipo span {
   position: relative; overflow: hidden; isolation: isolate;
 }
+/* O botão + continua FIXO no canto (não pode virar "relative") */
+.fab { position: fixed; overflow: hidden; isolation: isolate; }
 .botao {
   letter-spacing: .2px;
   transition: transform .25s var(--mola), box-shadow .3s, background-position .5s, filter .2s;
