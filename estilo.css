@@ -668,8 +668,11 @@ body { padding-bottom: 180px; }
 .cor:active span { transform: scale(.9); }
 
 /* Onda do toque */
+/* !important: a onda nunca pode pegar o estilo do botão (senão empurra o layout) */
 .onda {
-  position: absolute; border-radius: 50%; pointer-events: none; z-index: 0;
+  position: absolute !important; display: block !important; padding: 0 !important; margin: 0 !important;
+  border: 0 !important; box-shadow: none !important; transition: none !important;
+  border-radius: 50%; pointer-events: none; z-index: 0;
   background: currentColor; opacity: .25; transform: scale(0);
   animation: onda .6s ease-out forwards;
 }
