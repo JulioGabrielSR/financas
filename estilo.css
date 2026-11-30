@@ -604,8 +604,13 @@ html[data-tema="escuro"] .codigo { color: color-mix(in srgb, var(--destaque) 60%
 }
 /* O botão + continua FIXO no canto (não pode virar "relative") */
 .fab { position: fixed; overflow: hidden; isolation: isolate; }
-/* Botão + centralizado (no meio da tela, acima do menu) */
-.fab { left: 0; right: 0; margin: 0 auto; }
+/* Botão + no canto direito, acima do menu */
+.fab { left: auto; right: max(20px, calc(50% - 260px)); margin: 0; }
+/* O "+" exatamente no meio do quadrado */
+.fab i { display: grid; place-items: center; line-height: 0; }
+.fab .ic { vertical-align: 0; display: block; }
+/* Espaço no fim da página para o botão não cobrir o último item */
+body { padding-bottom: 180px; }
 .botao {
   letter-spacing: .2px;
   transition: transform .25s var(--mola), box-shadow .3s, background-position .5s, filter .2s;
