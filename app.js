@@ -365,6 +365,22 @@ function pedir(texto, padrao = "", modo = "text", max = 60) {
   ], { padrao, modo, max });
 }
 
+// Onda que sai do ponto tocado nos botões
+const BOTOES_COM_ONDA = ".botao, .chip, .menu button, .fab, .botao-mini, .check, .segmento button, .teclado button, .mes button, .botao-icone, .grade-icones button, .tipo span";
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest(BOTOES_COM_ONDA);
+  if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect();
+  const tamanho = Math.max(r.width, r.height) * 2.2;
+  const onda = document.createElement("span");
+  onda.className = "onda";
+  onda.style.width = onda.style.height = tamanho + "px";
+  onda.style.left = e.clientX - r.left - tamanho / 2 + "px";
+  onda.style.top = e.clientY - r.top - tamanho / 2 + "px";
+  b.appendChild(onda);
+  setTimeout(() => onda.remove(), 650);
+});
+
 // Vibração curtinha (só funciona em celulares Android)
 function vibrar(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
