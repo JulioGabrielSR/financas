@@ -394,7 +394,8 @@ function desenharLista(doMes) {
   let lista = buscando ? lancamentos : doMes;
   if (termo) lista = lista.filter((l) => (l.descricao + " " + l.categoria).toLowerCase().includes(termo));
   if (filtro) lista = lista.filter((l) => l.categoria === filtro);
-  lista = [...lista].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
+  // Do dia 1 para o fim do mês (datas mais antigas primeiro)
+  lista = [...lista].sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
 
   // Resumo da busca
   if (buscando) {
