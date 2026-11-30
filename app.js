@@ -244,8 +244,12 @@ function atualizar() {
 
   // Totais
   let entradas = 0, saidas = 0;
-  // Compra no cartão não entra aqui: ela entra uma vez só, pela fatura (que é uma conta)
-  doMes.forEach((l) => (l.tipo === "entrada" ? (entradas += l.valor) : !l.cartao && (saidas += l.valor)));
+  // Quadro do topo: só os GASTOS da aba Gastos (incluindo compras no cartão).
+  // Contas e faturas não entram aqui (elas ficam na aba Contas).
+  doMes.forEach((l) => {
+    if (l.tipo === "entrada" && l.categoria !== CAT_META) entradas += l.valor;
+    else if (entraNosGastos(l)) saidas += l.valor;
+  });
   const saldo = entradas - saidas;
   contar($("totalEntradas"), entradas);
   contar($("totalSaidas"), saidas);
@@ -404,7 +408,7 @@ function confete() {
 
 // ----- LISTA (com busca e filtro) -----
 function desenharLista(doMes) {
-  const gastosMes = doMes.filter(ehGasto);
+  const gastosMes = doMes.filter(entraNosGastos);
   $("gastosTitulo").textContent = "Gastos de " + nomeMes(mesVisto);
   const noCartao = gastosMes.filter((l) => l.cartao).reduce((s, l) => s + l.valor, 0);
   $("gastosQtd").textContent = (gastosMes.length ? `${gastosMes.length} gasto${gastosMes.length > 1 ? "s" : ""}` : "") +
@@ -415,7 +419,7 @@ function desenharLista(doMes) {
   const buscando = termo || filtro;
 
   // Só os gastos do dia a dia. Buscando: procura em TODOS os meses.
-  let lista = (buscando ? lancamentos : doMes).filter(ehGasto);
+  let lista = (buscando ? lancamentos : doMes).filter(entraNosGastos);
   if (termo) lista = lista.filter((l) => (l.descricao + " " + l.categoria).toLowerCase().includes(termo));
   if (filtro) lista = lista.filter((l) => l.categoria === filtro);
   // Do dia 1 para o fim do mês (datas mais antigas primeiro)
@@ -438,7 +442,7 @@ function desenharLista(doMes) {
       html += `<li class="dia">${maiuscula(d.toLocaleDateString("pt-BR", opcoes))}</li>`;
       diaAnterior = l.data;
     }
-    html += itemHTML(l, n, l.categoria + (l.cartao ? " · " + nomeCartao(l.cartao) : ""));
+    html += itemHTML(l, n, l.categoria + (l.cartao ? " · " + nomeCartao(l.cartao) : "") + (ehConta(l) ? " · conta paga" : ""));
   });
   $("lista").innerHTML = html;
   $("vazio").innerHTML = buscando ? "Nada encontrado." : "Nenhum gasto neste mês.<br>Toque no <b>+</b> quando gastar algo.";
@@ -1125,6 +1129,10 @@ const TEXTO_SITUACAO = { apagar: "A pagar", hoje: "Vence hoje", atrasada: "Atras
 function ehConta(l) { return l.tipo === "saida" && l.categoria !== CAT_META && !l.gasto; }
 // Gasto = saída do dia a dia (posto, mercado, lanche...), lançada na aba Gastos
 function ehGasto(l) { return l.tipo === "saida" && l.gasto === true; }
+// O que soma no quadro do topo e aparece na aba Gastos:
+// os gastos + as contas que você marcou como PAGAS (✓).
+// A fatura do cartão fica de fora: as compras dela já contaram como gasto.
+function entraNosGastos(l) { return ehGasto(l) || (ehConta(l) && l.pago && !l.fatura); }
 
 // Lançamentos antigos sem a marcação: contas fixas, parcelas e as contas
 // importadas do arquivo viram "conta"; o resto vira "gasto"
