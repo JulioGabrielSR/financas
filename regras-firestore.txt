@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras de segurança do banco do app Minhas Finanças.
+// Regras de segurança do banco do app Cofrinho.
 // Colar em: Firebase > Firestore Database > aba Regras > Publicar.
 // Resumo: só quem está logado E é membro da casa vê e mexe nos dados dela.
 service cloud.firestore {

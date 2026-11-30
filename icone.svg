@@ -1,7 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícone do app Cofrinho: porquinho com uma moeda caindo -->
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="corpo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbcfe8"/>
+      <stop offset="1" stop-color="#f472b6"/>
+    </linearGradient>
+    <linearGradient id="moeda" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
   <!-- Fundo -->
-  <rect width="512" height="512" rx="96" fill="#111827"/>
-  <!-- Moeda -->
-  <circle cx="256" cy="256" r="150" fill="#22c55e"/>
-  <text x="256" y="320" font-family="Arial, sans-serif" font-size="190" font-weight="bold" fill="#111827" text-anchor="middle">R$</text>
+  <rect width="512" height="512" rx="112" fill="url(#fundo)"/>
+  <!-- Brilho suave no canto -->
+  <circle cx="420" cy="70" r="170" fill="#fff" opacity=".08"/>
+
+  <!-- Sombra no chão -->
+  <ellipse cx="248" cy="420" rx="150" ry="16" fill="#000" opacity=".18"/>
+
+  <!-- Moeda caindo -->
+  <circle cx="236" cy="112" r="50" fill="url(#moeda)" stroke="#d97706" stroke-width="6"/>
+  <circle cx="236" cy="112" r="32" fill="none" stroke="#d97706" stroke-width="5" opacity=".6"/>
+  <text x="236" y="131" font-family="Arial, sans-serif" font-size="52" font-weight="bold" fill="#b45309" text-anchor="middle">$</text>
+
+  <!-- Rabinho -->
+  <path d="M100 290 c-30 -6 -42 -40 -16 -48 c18 -5 22 18 6 22" fill="none" stroke="#f472b6" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- Perninhas -->
+  <rect x="150" y="350" width="44" height="66" rx="18" fill="#ec4899"/>
+  <rect x="290" y="350" width="44" height="66" rx="18" fill="#ec4899"/>
+
+  <!-- Orelha de trás -->
+  <path d="M300 196 l18 -58 l42 52 z" fill="#ec4899"/>
+
+  <!-- Corpo -->
+  <ellipse cx="250" cy="292" rx="158" ry="118" fill="url(#corpo)"/>
+
+  <!-- Orelha da frente -->
+  <path d="M262 192 l26 -62 l40 60 z" fill="#f9a8d4" stroke="#ec4899" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- Fenda da moeda -->
+  <rect x="196" y="186" width="80" height="16" rx="8" fill="#9d174d"/>
+
+  <!-- Focinho -->
+  <ellipse cx="398" cy="300" rx="44" ry="38" fill="#f9a8d4" stroke="#ec4899" stroke-width="7"/>
+  <ellipse cx="386" cy="300" rx="7" ry="11" fill="#9d174d"/>
+  <ellipse cx="410" cy="300" rx="7" ry="11" fill="#9d174d"/>
+
+  <!-- Olho e bochecha -->
+  <circle cx="340" cy="250" r="13" fill="#1f2937"/>
+  <circle cx="344" cy="245" r="4" fill="#fff"/>
+  <ellipse cx="318" cy="300" rx="20" ry="12" fill="#ec4899" opacity=".45"/>
+
+  <!-- Brilho no corpo -->
+  <ellipse cx="190" cy="240" rx="56" ry="24" fill="#fff" opacity=".35" transform="rotate(-18 190 240)"/>
 </svg>

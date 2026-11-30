@@ -1,7 +1,7 @@
 // Service worker: guarda os arquivos do app para abrir sem internet.
 // Se mudar algum arquivo, aumente a VERSAO (ex.: v2) para o celular baixar de novo.
-const VERSAO = "financas-v13";
-const ARQUIVOS = ["./", "index.html", "estilo.css", "app.js", "icones.js", "nuvem.js", "manifest.json", "icone.svg"];
+const VERSAO = "financas-v14";
+const ARQUIVOS = ["./", "index.html", "estilo.css", "app.js", "icones.js", "nuvem.js", "manifest.json", "icone.svg", "icone-192.png", "icone-512.png", "icone-180.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)));

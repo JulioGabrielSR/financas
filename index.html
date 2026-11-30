@@ -4,12 +4,14 @@
   <meta charset="UTF-8">
   <!-- Faz a página se ajustar à tela do celular -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Minhas Finanças</title>
+  <title>Cofrinho</title>
+  <meta name="apple-mobile-web-app-title" content="Cofrinho">
+  <meta name="application-name" content="Cofrinho">
   <meta name="theme-color" content="#111827">
   <!-- Arquivos que permitem "Adicionar à tela inicial" -->
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icone.svg">
+  <link rel="apple-touch-icon" href="icone-180.png">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -17,8 +19,8 @@
   <!-- ===== TELA DE LOGIN E CASA (nuvem) ===== -->
   <div id="telaLogin" class="tela-login" hidden>
     <div class="caixa-login">
-      <div class="logo-login"><i data-ic="carteira"></i></div>
-      <h1>Minhas Finanças</h1>
+      <img class="logo-login" src="icone.svg" alt="">
+      <h1>Cofrinho</h1>
 
       <!-- Passo 1: entrar ou criar conta -->
       <form id="formLogin">

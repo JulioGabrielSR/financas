@@ -293,7 +293,7 @@ window.addEventListener("offline", mostrarStatus);
 
 $("compartilharCodigo").addEventListener("click", async () => {
   const codigo = $("contaCodigo").textContent;
-  const texto = `Entre na minha casa no app Minhas Finanças: ${location.origin + location.pathname}\nCódigo: ${codigo}`;
+  const texto = `Entre na minha casa no app Cofrinho: ${location.origin + location.pathname}\nCódigo: ${codigo}`;
   if (navigator.share) { try { await navigator.share({ text: texto }); } catch { /* cancelou */ } }
   else { await navigator.clipboard.writeText(texto); aviso("Código copiado!", "check"); }
 });

@@ -557,6 +557,7 @@ html[data-tema="escuro"] .ci { color: color-mix(in srgb, var(--c, var(--destaque
   box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--grad1) 80%, transparent);
 }
 .logo-login .ic { width: 38px; height: 38px; }
+img.logo-login { display: block; width: 92px; height: 92px; background: none; animation: flutuar 3s ease-in-out infinite; }
 .caixa-login input { display: block; width: 100%; margin-bottom: 10px; background: var(--cartao); box-shadow: var(--sombra); }
 .caixa-login .linha-form input { margin: 0; text-transform: uppercase; letter-spacing: 2px; text-align: center; font-weight: 700; }
 .caixa-login .dica { margin-bottom: 16px; }
