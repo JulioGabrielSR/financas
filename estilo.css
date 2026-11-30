@@ -226,6 +226,24 @@ input:focus, select:focus { border-color: var(--destaque); box-shadow: 0 0 0 4px
 #listaFixas li small { margin: 0; }
 #formFixa { margin-top: 6px; }
 
+/* ===== ABA CARTÕES ===== */
+.cartao-item { border-top: 4px solid var(--c); }
+.valor-fatura { font-size: 1.7rem; font-weight: 800; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.compras { list-style: none; margin: 4px 0 0; border-top: 1px solid var(--borda); }
+.compras li {
+  display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--borda);
+  font-size: .9rem; cursor: pointer; transition: background .2s;
+}
+.compras li:active { background: var(--cartao2); }
+.compras li span { color: var(--apagado); font-size: .8rem; flex: 0 0 auto; }
+.compras li b { flex: 1; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compras li em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ===== ABA GASTOS: total do mês ===== */
+.resumo-gastos { margin-bottom: 14px; }
+.resumo-gastos .cabeca span { color: var(--apagado); font-weight: 600; }
+.total-gastos { font-size: 1.8rem; font-weight: 800; color: var(--vermelho); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
 /* ===== ABA PREVISTO (orçamento) ===== */
 .trio { display: flex; gap: 8px; margin-top: 4px; }
 .trio div { flex: 1; text-align: center; background: var(--cartao2); border-radius: 12px; padding: 8px 4px; }
@@ -420,7 +438,9 @@ form label input, form label select { display: block; width: 100%; margin-top: 5
 .tipo label { flex: 1; margin: 0; }
 .tipo input { display: none; }
 .tipo span { display: block; text-align: center; padding: 10px; border-radius: 10px; color: var(--apagado); font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .25s, color .25s, transform .25s var(--mola); }
-.tipo input[value="saida"]:checked + span { background: var(--vermelho); color: #fff; transform: scale(1.02); }
+.tipo input[value="saida"]:checked + span,
+.tipo input[value="gasto"]:checked + span { background: var(--vermelho); color: #fff; transform: scale(1.02); }
+.tipo input[value="conta"]:checked + span { background: var(--amarelo); color: #1f1300; transform: scale(1.02); }
 .tipo input[value="entrada"]:checked + span { background: var(--verde); color: #fff; transform: scale(1.02); }
 .acoes { display: flex; gap: 10px; margin-top: 6px; }
 .acoes .botao { margin-bottom: 10px; }
@@ -584,6 +604,8 @@ html[data-tema="escuro"] .codigo { color: color-mix(in srgb, var(--destaque) 60%
 }
 /* O botão + continua FIXO no canto (não pode virar "relative") */
 .fab { position: fixed; overflow: hidden; isolation: isolate; }
+/* Botão + centralizado (no meio da tela, acima do menu) */
+.fab { left: 0; right: 0; margin: 0 auto; }
 .botao {
   letter-spacing: .2px;
   transition: transform .25s var(--mola), box-shadow .3s, background-position .5s, filter .2s;

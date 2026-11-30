@@ -86,50 +86,19 @@
   <main>
     <!-- ===== ABA: LANÇAMENTOS ===== -->
     <section id="abaLista" class="aba ativa">
+      <div class="cartao-contas resumo-gastos">
+        <div class="cabeca"><b id="gastosTitulo">Gastos do mês</b><span id="gastosQtd"></span></div>
+        <p class="total-gastos" id="gastosTotal">R$ 0,00</p>
+      </div>
       <div class="busca">
         <label class="campo-busca"><i data-ic="busca"></i><input id="busca" type="search" placeholder="Buscar (ex.: pizza)"></label>
         <select id="filtroCat"></select>
       </div>
       <p id="infoBusca" class="dica" hidden></p>
       <ul id="lista" class="lista"></ul>
-      <p id="vazio" class="vazio">Nenhum lançamento neste mês.<br>Toque no <b>+</b> para adicionar.</p>
+      <p id="vazio" class="vazio">Nenhum gasto neste mês.<br>Toque no <b>+</b> quando gastar algo.</p>
     </section>
 
-    <!-- ===== ABA: ORÇAMENTO (gastos previstos do mês) =====
-         O previsto NÃO entra no saldo. Só entra o que você lança de verdade. -->
-    <section id="abaOrcamento" class="aba">
-      <div class="cartao-contas cartao-orc">
-        <div class="cabeca"><b id="orcTitulo">Previsto do mês</b><span id="orcPct">0%</span></div>
-        <div class="trilho"><div id="orcBarra" class="cheio" data-w="0"></div></div>
-        <div class="trio">
-          <div><small>Previsto</small><b id="orcPrevisto">R$ 0,00</b></div>
-          <div><small>Já gastei</small><b id="orcGasto">R$ 0,00</b></div>
-          <div><small>Resta</small><b id="orcResta">R$ 0,00</b></div>
-        </div>
-        <p id="orcDia" class="dica"></p>
-      </div>
-
-      <h2>Gastos previstos</h2>
-      <p class="dica">Toque em um item para lançar o que gastou (ex.: R$ 50 no posto).</p>
-      <ul id="listaOrc" class="metas"></ul>
-      <p id="vazioOrc" class="vazio">Nenhum gasto previsto ainda.<br>Adicione abaixo (ex.: Gasolina, R$ 600).</p>
-
-      <h2>Adicionar gasto previsto</h2>
-      <form id="formOrc" class="cartao-form">
-        <label>Nome
-          <input id="orcNome" type="text" placeholder="Ex.: Gasolina" maxlength="30" required>
-        </label>
-        <div class="duas">
-          <label>Valor no mês (R$)
-            <input id="orcValor" type="text" inputmode="decimal" placeholder="600,00" required>
-          </label>
-          <label>Categoria
-            <select id="orcCat"></select>
-          </label>
-        </div>
-        <button class="botao">+ Adicionar</button>
-      </form>
-    </section>
 
     <!-- ===== ABA: CONTAS (a pagar, parcelas e contas fixas) ===== -->
     <section id="abaContas" class="aba">
@@ -168,6 +137,29 @@
           <select id="fixaCat"></select>
         </label>
         <button class="botao">+ Adicionar conta fixa</button>
+      </form>
+    </section>
+
+    <!-- ===== ABA: CARTÕES =====
+         Compras no cartão somam na fatura; a fatura vira uma conta em Contas. -->
+    <section id="abaCartoes" class="aba">
+      <p class="dica">Ao lançar um gasto, escolha o cartão em "Pagamento". A fatura de cada cartão entra sozinha em Contas, no dia do vencimento.</p>
+      <ul id="listaCartoes" class="metas"></ul>
+
+      <h2>Adicionar cartão</h2>
+      <form id="formCartao" class="cartao-form">
+        <label>Nome
+          <input id="cartaoNome" type="text" placeholder="Ex.: Inter" maxlength="25" required>
+        </label>
+        <div class="duas">
+          <label>Fecha dia
+            <input id="cartaoFecha" type="number" min="1" max="31" inputmode="numeric" placeholder="9" required>
+          </label>
+          <label>Paga dia
+            <input id="cartaoVence" type="number" min="1" max="31" inputmode="numeric" placeholder="16" required>
+          </label>
+        </div>
+        <button class="botao">+ Adicionar cartão</button>
       </form>
     </section>
 
@@ -214,19 +206,6 @@
       <ul id="plataformas" class="barras"></ul>
     </section>
 
-    <!-- ===== ABA: GASTOS POR CATEGORIA ===== -->
-    <section id="abaCategorias" class="aba">
-      <h2>Gastos por categoria</h2>
-      <div id="comparacao" class="comparacao"></div>
-      <div id="pizza" class="pizza"><div class="furo"><small>Total</small><b id="pizzaTotal">R$ 0</b></div></div>
-      <ul id="graficoCategorias" class="barras"></ul>
-      <p id="vazioCategorias" class="vazio">Sem gastos neste mês.</p>
-
-      <h2 id="tituloAno">Resumo do ano</h2>
-      <div id="anoTotais" class="ano-totais"></div>
-      <div id="graficoAno" class="grafico-ano"></div>
-      <p class="dica legenda"><i class="e"></i> Entradas <i class="s"></i> Saídas · toque num mês para abrir</p>
-    </section>
 
     <!-- ===== ABA: METAS DE ECONOMIA ===== -->
     <section id="abaMetas" class="aba">
@@ -299,11 +278,10 @@
 
   <!-- ===== MENU DE BAIXO ===== -->
   <nav class="menu">
-    <button data-aba="abaLista" class="ativo"><i data-ic="extrato"></i><span>Extrato</span></button>
-    <button data-aba="abaOrcamento"><i data-ic="medidor"></i><span>Previsto</span></button>
+    <button data-aba="abaLista" class="ativo"><i data-ic="sacola"></i><span>Gastos</span></button>
     <button data-aba="abaContas"><i data-ic="recibo"></i><span>Contas</span></button>
+    <button data-aba="abaCartoes"><i data-ic="cartao"></i><span>Cartões</span></button>
     <button data-aba="abaRecebidos"><i data-ic="carteira"></i><span>Recebidos</span></button>
-    <button data-aba="abaCategorias"><i data-ic="grafico"></i><span>Resumo</span></button>
     <button data-aba="abaMetas"><i data-ic="alvo"></i><span>Metas</span></button>
   </nav>
 
@@ -313,7 +291,8 @@
       <h2 id="tituloForm">Novo lançamento</h2>
 
       <div class="tipo">
-        <label><input type="radio" name="tipo" value="saida" checked><span>Saída</span></label>
+        <label><input type="radio" name="tipo" value="gasto" checked><span>Gasto</span></label>
+        <label><input type="radio" name="tipo" value="conta"><span>Conta</span></label>
         <label><input type="radio" name="tipo" value="entrada"><span>Entrada</span></label>
       </div>
 
@@ -329,6 +308,10 @@
         </label>
       </div>
       <p id="dicaParcelas" class="dica" hidden></p>
+      <!-- Só em gastos: como pagou (cartão vai para a fatura) -->
+      <label id="campoPagamento">Pagamento
+        <select id="pagamento"></select>
+      </label>
       <label>Descrição
         <input id="descricao" type="text" placeholder="Ex.: Mercado" maxlength="60">
       </label>

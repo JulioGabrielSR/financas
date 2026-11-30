@@ -42,7 +42,7 @@ const CATS_RECEB = [
   { nome: "Outros",    icone: "i:caixa" }
 ];
 
-// Cores das fatias da pizza (na ordem do maior gasto para o menor)
+// Cores para gráficos e barras
 const CORES = ["#ef4444", "#3b82f6", "#f59e0b", "#a855f7", "#14b8a6", "#ec4899", "#84cc16", "#f97316", "#06b6d4", "#6366f1", "#94a3b8"];
 
 // Nomes usados para salvar no celular
@@ -86,17 +86,19 @@ function salvarLocal() {
 function obterEstado() {
   return {
     lancamentos, metas,
-    comp: { categorias: config.categorias, fixas: config.fixas, orcamento: config.orcamento }
+    comp: { categorias: config.categorias, fixas: config.fixas, orcamento: config.orcamento, cartoes: config.cartoes }
   };
 }
 // Recebe os dados que vieram da nuvem e redesenha a tela
 function aplicarDaNuvem(dados) {
   if (dados.lancamentos) lancamentos = dados.lancamentos;
   if (dados.metas) metas = dados.metas;
+  migrarGastos();
   if (dados.comp) {
     if (dados.comp.categorias && dados.comp.categorias.saida) config.categorias = dados.comp.categorias;
     if (Array.isArray(dados.comp.fixas)) config.fixas = dados.comp.fixas;
     if (Array.isArray(dados.comp.orcamento)) config.orcamento = dados.comp.orcamento;
+    if (Array.isArray(dados.comp.cartoes)) config.cartoes = dados.comp.cartoes;
     migrarIcones();
     garantirCatReceb();
   }
@@ -111,6 +113,7 @@ function limparDadosLocais() {
   config.categorias = JSON.parse(JSON.stringify(CATEGORIAS_PADRAO));
   config.fixas = [];
   config.orcamento = [];
+  config.cartoes = JSON.parse(JSON.stringify(CARTOES_PADRAO));
   garantirCatReceb();
   salvarLocal();
   desenharEditorCategorias();
@@ -232,7 +235,7 @@ $("cores").addEventListener("click", (e) => {
 function atualizar() {
   const mes = chaveMes(mesVisto);
   // Cria as contas fixas do mês na tela e do mês atual (se ainda não existem)
-  if (gerarFixas(mes) | gerarFixas(chaveMes(new Date()))) salvar();
+  if (gerarFixas(mes) | gerarFixas(chaveMes(new Date())) | sincronizarFaturas()) salvar();
   const doMes = lancamentos.filter((l) => l.data.startsWith(mes));
 
   // Nome do mês e olho
@@ -241,7 +244,8 @@ function atualizar() {
 
   // Totais
   let entradas = 0, saidas = 0;
-  doMes.forEach((l) => (l.tipo === "entrada" ? (entradas += l.valor) : (saidas += l.valor)));
+  // Compra no cartão não entra aqui: ela entra uma vez só, pela fatura (que é uma conta)
+  doMes.forEach((l) => (l.tipo === "entrada" ? (entradas += l.valor) : !l.cartao && (saidas += l.valor)));
   const saldo = entradas - saidas;
   contar($("totalEntradas"), entradas);
   contar($("totalSaidas"), saidas);
@@ -261,10 +265,8 @@ function atualizar() {
   desenharRecebidos(doMes);
   desenharMedia();
   desenharPlataformas();
-  desenharCategorias(doMes);
-  desenharAno();
   desenharMetas();
-  desenharOrcamento(doMes);
+  desenharCartoes();
   animarAba(document.querySelector(".aba.ativa"));
 }
 
@@ -402,12 +404,18 @@ function confete() {
 
 // ----- LISTA (com busca e filtro) -----
 function desenharLista(doMes) {
+  const gastosMes = doMes.filter(ehGasto);
+  $("gastosTitulo").textContent = "Gastos de " + nomeMes(mesVisto);
+  const noCartao = gastosMes.filter((l) => l.cartao).reduce((s, l) => s + l.valor, 0);
+  $("gastosQtd").textContent = (gastosMes.length ? `${gastosMes.length} gasto${gastosMes.length > 1 ? "s" : ""}` : "") +
+    (noCartao ? ` · ${dinheiro(noCartao)} no cartão` : "");
+  contar($("gastosTotal"), gastosMes.reduce((s, l) => s + l.valor, 0));
   const termo = $("busca").value.trim().toLowerCase();
   const filtro = $("filtroCat").value;
   const buscando = termo || filtro;
 
-  // Buscando: procura em TODOS os meses. Sem busca: só no mês na tela.
-  let lista = buscando ? lancamentos : doMes;
+  // Só os gastos do dia a dia. Buscando: procura em TODOS os meses.
+  let lista = (buscando ? lancamentos : doMes).filter(ehGasto);
   if (termo) lista = lista.filter((l) => (l.descricao + " " + l.categoria).toLowerCase().includes(termo));
   if (filtro) lista = lista.filter((l) => l.categoria === filtro);
   // Do dia 1 para o fim do mês (datas mais antigas primeiro)
@@ -416,7 +424,7 @@ function desenharLista(doMes) {
   // Resumo da busca
   if (buscando) {
     const total = lista.reduce((s, l) => s + (l.tipo === "saida" ? l.valor : 0), 0);
-    $("infoBusca").textContent = `${lista.length} resultado(s) em todos os meses · saídas: ${dinheiro(total)}`;
+    $("infoBusca").textContent = `${lista.length} resultado(s) em todos os meses · total: ${dinheiro(total)}`;
   }
   $("infoBusca").hidden = !buscando;
 
@@ -430,10 +438,10 @@ function desenharLista(doMes) {
       html += `<li class="dia">${maiuscula(d.toLocaleDateString("pt-BR", opcoes))}</li>`;
       diaAnterior = l.data;
     }
-    html += itemHTML(l, n, l.categoria);
+    html += itemHTML(l, n, l.categoria + (l.cartao ? " · " + nomeCartao(l.cartao) : ""));
   });
   $("lista").innerHTML = html;
-  $("vazio").innerHTML = buscando ? "Nada encontrado." : "Nenhum lançamento neste mês.<br>Toque no <b>+</b> para adicionar.";
+  $("vazio").innerHTML = buscando ? "Nada encontrado." : "Nenhum gasto neste mês.<br>Toque no <b>+</b> quando gastar algo.";
   $("vazio").style.display = lista.length ? "none" : "block";
 }
 
@@ -568,71 +576,6 @@ function preencherFiltro() {
 $("busca").addEventListener("input", atualizar);
 $("filtroCat").addEventListener("change", atualizar);
 
-// ----- CATEGORIAS: pizza, barras e comparação -----
-function desenharCategorias(doMes) {
-  const atual = gastosPorCategoria(doMes);
-  const saidas = Object.values(atual).reduce((s, v) => s + v, 0);
-  const anterior = new Date(mesVisto); anterior.setMonth(anterior.getMonth() - 1);
-  const doAnterior = gastosPorCategoria(lancamentos.filter((l) => l.data.startsWith(chaveMes(anterior))));
-  const totalAnterior = Object.values(doAnterior).reduce((s, v) => s + v, 0);
-  const ordenado = Object.entries(atual).sort((a, b) => b[1] - a[1]);
-
-  // Pizza feita com conic-gradient (cada fatia é uma faixa de cor)
-  let inicio = 0;
-  const fatias = ordenado.map(([, v], i) => {
-    const fim = inicio + (v / saidas) * 100;
-    const f = `${CORES[i % CORES.length]} ${inicio}% ${fim}%`;
-    inicio = fim;
-    return f;
-  });
-  $("pizza").style.background = fatias.length ? `conic-gradient(${fatias.join(",")})` : "";
-  $("pizza").style.display = ordenado.length ? "" : "none";
-  contar($("pizzaTotal"), saidas);
-
-  // Barras + variação em relação ao mês passado
-  $("graficoCategorias").innerHTML = ordenado.map(([cat, v], i) => {
-    const pct = Math.round((v / saidas) * 100);
-    const cor = CORES[i % CORES.length];
-    const antes = doAnterior[cat];
-    let variacao = "";
-    if (antes) {
-      const p = Math.round(((v - antes) / antes) * 100);
-      if (p > 0) variacao = `<span class="var vermelho">▲${p}%</span>`;
-      else if (p < 0) variacao = `<span class="var verde">▼${-p}%</span>`;
-    } else if (totalAnterior) {
-      variacao = `<span class="var">novo</span>`;
-    }
-    return `
-      <li>
-        <div class="linha"><span><i class="bolinha" style="background:${cor}"></i>${iconeDe("saida", cat)} ${seguro(cat)}${variacao}</span><span>${dinheiro(v)} · ${pct}%</span></div>
-        <div class="trilho"><div class="cheio" data-w="${pct}" style="background:${cor}"></div></div>
-      </li>`;
-  }).join("");
-  $("vazioCategorias").style.display = ordenado.length ? "none" : "block";
-
-  // Frases de comparação
-  const frases = [];
-  const nomeAnt = nomeMes(anterior);
-  if (totalAnterior && saidas) {
-    const p = Math.round(((saidas - totalAnterior) / totalAnterior) * 100);
-    if (p > 0) frases.push(`${svg("sobe", "vermelho")} Você gastou <b class="vermelho">${p}% a mais</b> que em ${nomeAnt}.`);
-    else if (p < 0) frases.push(`${svg("desce", "verde")} Você gastou <b class="verde">${-p}% a menos</b> que em ${nomeAnt}.`);
-    else frases.push(`${svg("igual")} Você gastou o mesmo que em ${nomeAnt}.`);
-  }
-  // Categoria que mais subiu e a que mais caiu
-  let maiorSubida = null, maiorQueda = null;
-  Object.keys({ ...atual, ...doAnterior }).forEach((cat) => {
-    const a = atual[cat] || 0, b = doAnterior[cat] || 0;
-    if (!b) return;
-    const p = Math.round(((a - b) / b) * 100);
-    if (p > 0 && (!maiorSubida || p > maiorSubida.p)) maiorSubida = { cat, p };
-    if (p < 0 && (!maiorQueda || p < maiorQueda.p)) maiorQueda = { cat, p };
-  });
-  if (maiorSubida) frases.push(`${svg("alerta", "vermelho")} Você gastou <b class="vermelho">${maiorSubida.p}% a mais</b> em ${seguro(maiorSubida.cat)}.`);
-  if (maiorQueda) frases.push(`${svg("check", "verde")} Você gastou <b class="verde">${-maiorQueda.p}% a menos</b> em ${seguro(maiorQueda.cat)}.`);
-  $("comparacao").innerHTML = frases.map((f) => `<p>${f}</p>`).join("");
-}
-
 // =====================================================
 //  METAS DE ECONOMIA
 // =====================================================
@@ -706,7 +649,10 @@ function ajustarMeta(l, sinal) {
 // =====================================================
 //  FORMULÁRIO DE LANÇAMENTO
 // =====================================================
-function tipoMarcado() { return document.querySelector('input[name="tipo"]:checked').value; }
+// O formulário tem 3 opções: "gasto", "conta" ou "entrada"
+function modoMarcado() { return document.querySelector('input[name="tipo"]:checked').value; }
+// Tipo de lançamento: gasto e conta são "saida"
+function tipoMarcado() { return modoMarcado() === "entrada" ? "entrada" : "saida"; }
 
 function preencherCategorias(tipo, escolhida) {
   const lista = [...config.categorias[tipo]];
@@ -719,10 +665,12 @@ function preencherCategorias(tipo, escolhida) {
 
 // Botões rápidos: as 6 descrições mais usadas desse tipo
 let rapidos = [];
-function preencherRapidos(tipo) {
+function preencherRapidos(modo) {
+  const tipo = modo === "entrada" ? "entrada" : "saida";
   const contagem = {};
   lancamentos
-    .filter((l) => l.tipo === tipo && l.descricao && !l.grupo && !l.meta)
+    .filter((l) => l.tipo === tipo && l.descricao && !l.grupo && !l.meta &&
+      (modo === "entrada" || !!l.gasto === (modo === "gasto")))
     .sort((a, b) => a.id - b.id)
     .forEach((l) => {
       const c = contagem[l.descricao] || { descricao: l.descricao, vezes: 0 };
@@ -745,8 +693,13 @@ $("rapidos").addEventListener("click", (e) => {
 
 // Parcelas só aparecem em saídas novas
 function mostrarParcelas() {
-  $("campoPago").style.display = tipoMarcado() === "saida" ? "" : "none";
-  $("campoParcelas").style.display = !editandoId && tipoMarcado() === "saida" ? "" : "none";
+  const modo = modoMarcado();
+  // "Já está pago" só em contas; "Pagamento" só em gastos
+  $("campoPago").style.display = modo === "conta" ? "" : "none";
+  $("campoPagamento").style.display = modo === "gasto" ? "" : "none";
+  // Parcelas: em contas, ou em gasto no cartão
+  const parcelavel = modo === "conta" || (modo === "gasto" && $("pagamento").value);
+  $("campoParcelas").style.display = !editandoId && parcelavel ? "" : "none";
   if ($("campoParcelas").style.display === "none") $("parcelas").value = 1;
   atualizarDicaParcelas();
 }
@@ -759,19 +712,23 @@ function atualizarDicaParcelas() {
 $("parcelas").addEventListener("input", atualizarDicaParcelas);
 $("valor").addEventListener("input", atualizarDicaParcelas);
 
-// preset (opcional): { titulo, categoria, descricao } — usado pela aba Previsto
+// preset (opcional): { titulo, categoria, descricao, cartao } — usado pela aba Cartões
 function abrirForm(lanc, preset) {
   editandoId = lanc ? lanc.id : null;
   $("tituloForm").textContent = lanc ? "Editar lançamento" : preset ? preset.titulo : "Novo lançamento";
   $("excluir").hidden = !lanc;
   const tipo = lanc ? lanc.tipo : "saida";
-  document.querySelector(`input[name="tipo"][value="${tipo}"]`).checked = true;
+  // Novo lançamento: na aba Contas já vem "Conta"; nas outras, "Gasto"
+  const modo = lanc ? (lanc.tipo === "entrada" ? "entrada" : lanc.gasto ? "gasto" : "conta")
+    : (document.querySelector(".aba.ativa")?.id === "abaContas" ? "conta" : "gasto");
+  document.querySelector(`input[name="tipo"][value="${modo}"]`).checked = true;
   preencherCategorias(tipo, lanc ? lanc.categoria : preset && preset.categoria);
-  preencherRapidos(tipo);
+  preencherRapidos(modo);
   if (preset) $("rapidos").innerHTML = "";
   $("valor").value = lanc ? lanc.valor.toFixed(2).replace(".", ",") : "";
   $("descricao").value = lanc ? lanc.descricao : preset ? preset.descricao : "";
   if (preset) setTimeout(() => $("valor").focus(), 100);
+  preencherPagamento(lanc ? lanc.cartao : preset && preset.cartao);
   $("data").value = lanc ? lanc.data : hojeISO();
   $("parcelas").value = 1;
   $("pago").checked = lanc ? !!lanc.pago : $("data").value <= hojeISO();
@@ -791,7 +748,7 @@ $("data").addEventListener("change", () => {
 document.querySelectorAll('input[name="tipo"]').forEach((r) =>
   r.addEventListener("change", () => {
     preencherCategorias(tipoMarcado());
-    preencherRapidos(tipoMarcado());
+    preencherRapidos(modoMarcado());
     mostrarParcelas();
   })
 );
@@ -815,7 +772,12 @@ $("form").addEventListener("submit", (e) => {
     categoria: $("categoria").value,
     data: $("data").value
   };
-  if (dados.tipo === "saida") dados.pago = $("pago").checked;
+  if (dados.tipo === "saida") {
+    dados.gasto = modoMarcado() === "gasto";
+    dados.pago = dados.gasto ? true : $("pago").checked; // gasto do dia a dia já está pago
+    // Gasto no cartão: vai para a fatura daquele cartão
+    dados.cartao = dados.gasto && $("pagamento").value ? Number($("pagamento").value) : null;
+  }
 
   if (editandoId) {
     const lanc = lancamentos.find((l) => l.id === editandoId);
@@ -830,7 +792,7 @@ $("form").addEventListener("submit", (e) => {
       for (let i = 0; i < n; i++) {
         lancamentos.push({
           ...dados, id: grupo + i, grupo,
-          pago: i === 0 ? dados.pago : false, // parcelas futuras ficam "a pagar"
+          pago: i === 0 || dados.cartao ? dados.pago : false, // parcelas futuras ficam "a pagar"
           descricao: `${dados.descricao || dados.categoria} (${i + 1}/${n})`,
           data: somarMeses(dados.data, i)
         });
@@ -841,16 +803,7 @@ $("form").addEventListener("submit", (e) => {
   }
   salvar();
   vibrar(15);
-  // Se a categoria tem gasto previsto, avisa quanto ainda resta no mês
-  const prev = dados.tipo === "saida" && config.orcamento.find((o) => o.categoria === dados.categoria);
-  if (prev) {
-    const gasto = gastoPrevisto(prev, dados.data.slice(0, 7));
-    const resta = prev.valor - gasto;
-    if (resta >= 0) aviso(`Salvo! Resta ${dinheiro(resta)} em ${prev.nome}`, "check");
-    else aviso(`Passou ${dinheiro(-resta)} do previsto em ${prev.nome}`, "alerta");
-  } else {
-    aviso(editandoId ? "Lançamento atualizado" : "Lançamento salvo", "check");
-  }
+  aviso(editandoId ? "Lançamento atualizado" : modoMarcado() === "gasto" ? "Gasto salvo" : "Lançamento salvo", "check");
   // Vai para o mês do lançamento salvo
   mesVisto = new Date(dados.data + "T12:00");
   mesVisto.setDate(1);
@@ -911,8 +864,8 @@ function mostrarAba(id) {
   $("abrirAjustes").classList.toggle("ativo", id === "abaAjustes");
   animarAba($(id));
   window.scrollTo({ top: 0, behavior: "smooth" });
-  // O botão "+" só aparece no Extrato
-  $("abrirForm").style.display = id === "abaLista" ? "" : "none";
+  // O botão "+" aparece em Gastos e em Contas
+  $("abrirForm").style.display = id === "abaLista" || id === "abaContas" ? "" : "none";
 }
 document.querySelectorAll(".menu button").forEach((b) =>
   b.addEventListener("click", () => mostrarAba(b.dataset.aba))
@@ -1082,7 +1035,7 @@ $("removerPin").addEventListener("click", async () => {
 //  BACKUP
 // =====================================================
 $("exportar").addEventListener("click", () => {
-  const conteudo = { lancamentos, metas, categorias: config.categorias, fixas: config.fixas, orcamento: config.orcamento };
+  const conteudo = { lancamentos, metas, categorias: config.categorias, fixas: config.fixas, orcamento: config.orcamento, cartoes: config.cartoes };
   const arquivo = new Blob([JSON.stringify(conteudo, null, 2)], { type: "application/json" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(arquivo);
@@ -1142,10 +1095,12 @@ $("importar").addEventListener("change", async (e) => {
       if (dados.categorias && dados.categorias.saida) config.categorias = dados.categorias;
       if (Array.isArray(dados.fixas)) config.fixas = dados.fixas;
       if (Array.isArray(dados.orcamento)) config.orcamento = dados.orcamento;
+      if (Array.isArray(dados.cartoes)) config.cartoes = dados.cartoes;
       aviso("Backup importado!");
     } else return;
 
     migrarPago();
+    migrarGastos();
     migrarIcones();
     salvar(); desenharEditorCategorias(); atualizar();
   } catch {
@@ -1167,7 +1122,18 @@ $("apagarTudo").addEventListener("click", async () => {
 const TEXTO_SITUACAO = { apagar: "A pagar", hoje: "Vence hoje", atrasada: "Atrasada", paga: "Paga" };
 
 // Conta = qualquer saída (menos dinheiro guardado em metas)
-function ehConta(l) { return l.tipo === "saida" && l.categoria !== CAT_META; }
+function ehConta(l) { return l.tipo === "saida" && l.categoria !== CAT_META && !l.gasto; }
+// Gasto = saída do dia a dia (posto, mercado, lanche...), lançada na aba Gastos
+function ehGasto(l) { return l.tipo === "saida" && l.gasto === true; }
+
+// Lançamentos antigos sem a marcação: contas fixas, parcelas e as contas
+// importadas do arquivo viram "conta"; o resto vira "gasto"
+function migrarGastos() {
+  lancamentos.forEach((l) => {
+    if (l.tipo !== "saida" || typeof l.gasto === "boolean") return;
+    l.gasto = !(l.fixa || l.grupo || l.meta || l.categoria === CAT_META || String(l.id).length < 13);
+  });
+}
 
 // Situação de uma conta: "paga", "hoje", "atrasada" ou "apagar" ("" se não for conta)
 function situacao(l) {
@@ -1278,7 +1244,7 @@ function gerarFixas(mes) {
     const ultimoDia = new Date(a, m, 0).getDate();
     lancamentos.push({
       id: novoId(), tipo: "saida", valor: f.valor, descricao: f.nome, categoria: f.categoria,
-      data: `${mes}-${String(Math.min(f.dia, ultimoDia)).padStart(2, "0")}`, pago: false, fixa: f.id
+      data: `${mes}-${String(Math.min(f.dia, ultimoDia)).padStart(2, "0")}`, pago: false, gasto: false, fixa: f.id
     });
     f.gerados.push(mes);
     criou = true;
@@ -1442,162 +1408,160 @@ $("periodoPlat").addEventListener("click", (e) => {
 });
 
 // =====================================================
-//  RESUMO DO ANO (barras de entradas e saídas por mês)
+//  CARTÕES
+//  { id, nome, fechamento, vencimento, cor }
+//  Compra no cartão = gasto com "cartao: id". O app soma as compras
+//  de cada fatura e cria/atualiza uma conta "Fatura <nome>" em Contas.
 // =====================================================
-function desenharAno() {
-  const ano = mesVisto.getFullYear();
-  const meses = Array.from({ length: 12 }, (_, m) => {
-    const chave = `${ano}-${String(m + 1).padStart(2, "0")}`;
-    const doMes = lancamentos.filter((l) => l.data.startsWith(chave) && l.categoria !== CAT_META);
-    return {
-      e: doMes.filter((l) => l.tipo === "entrada").reduce((s, l) => s + l.valor, 0),
-      s: doMes.filter((l) => l.tipo === "saida").reduce((s, l) => s + l.valor, 0)
-    };
-  });
-  const maior = Math.max(1, ...meses.map((m) => Math.max(m.e, m.s)));
-  const totE = meses.reduce((s, m) => s + m.e, 0), totS = meses.reduce((s, m) => s + m.s, 0);
-
-  $("tituloAno").textContent = "Resumo de " + ano;
-  $("anoTotais").innerHTML = `
-    <div><small>Entradas</small><b class="verde">${dinheiro(totE)}</b></div>
-    <div><small>Saídas</small><b class="vermelho">${dinheiro(totS)}</b></div>
-    <div><small>Sobrou</small><b class="${totE - totS < 0 ? "vermelho" : ""}">${dinheiro(totE - totS)}</b></div>`;
-  $("graficoAno").innerHTML = meses.map((m, i) => {
-    const nome = new Date(ano, i, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
-    return `
-      <button class="coluna ${i === mesVisto.getMonth() ? "atual" : ""}" data-m="${i}" title="${nome}: +${dinheiro(m.e)} / -${dinheiro(m.s)}">
-        <span class="barrinhas"><i class="e" data-h="${(m.e / maior) * 100}"></i><i class="s" data-h="${(m.s / maior) * 100}"></i></span>
-        <small>${nome}</small>
-      </button>`;
-  }).join("");
-}
-$("graficoAno").addEventListener("click", (e) => {
-  const col = e.target.closest(".coluna");
-  if (!col) return;
-  mesVisto = new Date(mesVisto.getFullYear(), Number(col.dataset.m), 1);
-  atualizar();
+const CARTOES_PADRAO = [
+  { id: 1, nome: "PicPay",    fechamento: 27, vencimento: 27, cor: "#21c25e" },
+  { id: 2, nome: "NuBank",    fechamento: 16, vencimento: 16, cor: "#8a05be" },
+  { id: 3, nome: "Crédifato", fechamento: 26, vencimento: 26, cor: "#f59e0b" }
+];
+const CAT_CARTAO = "Cartão de crédito";
+if (!Array.isArray(config.cartoes)) config.cartoes = JSON.parse(JSON.stringify(CARTOES_PADRAO));
+// Corrige os dias da primeira versão (que usava fechamento 7 dias antes)
+config.cartoes.forEach((c) => {
+  const antigo = { 1: [22, 29], 2: [9, 16], 3: [19, 26] }[c.id];
+  const novo = CARTOES_PADRAO.find((x) => x.id === c.id);
+  if (antigo && novo && c.fechamento === antigo[0] && c.vencimento === antigo[1]) {
+    c.fechamento = novo.fechamento; c.vencimento = novo.vencimento;
+  }
 });
 
-// =====================================================
-//  PREVISTO (orçamento do mês)
-//  { id, nome, valor, categoria }
-//  O valor previsto NÃO é lançamento: não mexe no saldo.
-//  "Já gastei" = soma das saídas lançadas naquela categoria no mês.
-// =====================================================
-function gastoPrevisto(o, mes) {
-  return lancamentos
-    .filter((l) => l.tipo === "saida" && l.categoria === o.categoria && l.data.startsWith(mes))
-    .reduce((s, l) => s + l.valor, 0);
+function cartaoPorId(id) { return config.cartoes.find((c) => c.id === id); }
+function nomeCartao(id) { const c = cartaoPorId(id); return c ? c.nome : "Cartão"; }
+
+// Mês da fatura (AAAA-MM do vencimento) em que cai uma compra feita na data "iso"
+function mesDaFatura(c, iso) {
+  const [a, m, d] = iso.split("-").map(Number);
+  let mais = d > c.fechamento ? 1 : 0;          // depois do fechamento: próxima fatura
+  if (c.vencimento < c.fechamento) mais++;        // paga no mês seguinte ao fechamento
+  return chaveMes(new Date(a, m - 1 + mais, 1));
+}
+// Número do mês (para montar ids fixos das faturas)
+function numeroMes(chave) { const [a, m] = chave.split("-").map(Number); return (a - 2000) * 12 + m; }
+
+// Cria/atualiza/remove as contas "Fatura ..." conforme as compras. Devolve true se mudou algo.
+function sincronizarFaturas() {
+  let mudou = false;
+  const totais = {}; // "idCartao|AAAA-MM" -> soma
+  lancamentos.forEach((l) => {
+    if (l.tipo !== "saida" || !l.cartao) return;
+    const c = cartaoPorId(l.cartao);
+    if (!c) return;
+    const chave = c.id + "|" + mesDaFatura(c, l.data);
+    totais[chave] = Math.round(((totais[chave] || 0) + l.valor) * 100) / 100;
+  });
+  if (Object.keys(totais).length && !config.categorias.saida.some((x) => x.nome === CAT_CARTAO)) {
+    config.categorias.saida.push({ nome: CAT_CARTAO, icone: "i:cartao" });
+    mudou = true;
+  }
+  // Cria ou atualiza
+  Object.entries(totais).forEach(([chave, total]) => {
+    const [idC, mes] = chave.split("|");
+    const c = cartaoPorId(Number(idC));
+    const id = c.id * 10000 + numeroMes(mes);
+    const [a, m] = mes.split("-").map(Number);
+    const data = `${mes}-${String(Math.min(c.vencimento, new Date(a, m, 0).getDate())).padStart(2, "0")}`;
+    const descricao = "Fatura " + c.nome;
+    const f = lancamentos.find((l) => l.id === id);
+    if (!f) {
+      lancamentos.push({ id, tipo: "saida", valor: total, descricao, categoria: CAT_CARTAO, data, pago: false, gasto: false, fatura: { cartao: c.id, mes } });
+      mudou = true;
+    } else if (f.valor !== total || f.data !== data || f.descricao !== descricao) {
+      Object.assign(f, { valor: total, data, descricao }); // mantém se já estava paga
+      mudou = true;
+    }
+  });
+  // Remove faturas que ficaram sem compras (se ainda não foram pagas)
+  const antes = lancamentos.length;
+  lancamentos = lancamentos.filter((l) => !l.fatura || l.pago || totais[l.fatura.cartao + "|" + l.fatura.mes]);
+  return mudou || lancamentos.length !== antes;
 }
 
-function desenharOrcamento() {
+// Opções do campo "Pagamento" no formulário
+function preencherPagamento(escolhido) {
+  $("pagamento").innerHTML = `<option value="">Dinheiro / Pix / Débito</option>` +
+    config.cartoes.map((c) => `<option value="${c.id}">Cartão ${seguro(c.nome)}</option>`).join("");
+  $("pagamento").value = escolhido ? String(escolhido) : "";
+}
+$("pagamento").addEventListener("change", mostrarParcelas);
+
+function desenharCartoes() {
   const mes = chaveMes(mesVisto);
-  const itens = config.orcamento.map((o) => ({ o, gasto: gastoPrevisto(o, mes) }));
-  const previsto = itens.reduce((s, i) => s + i.o.valor, 0);
-  const gasto = itens.reduce((s, i) => s + i.gasto, 0);
-  const resta = itens.reduce((s, i) => s + Math.max(0, i.o.valor - i.gasto), 0);
-  const pct = previsto ? Math.round((gasto / previsto) * 100) : 0;
-
-  $("orcTitulo").textContent = "Previsto para " + nomeMes(mesVisto);
-  $("orcPct").textContent = pct + "% usado";
-  $("orcBarra").dataset.w = Math.min(100, pct);
-  $("orcBarra").className = "cheio " + (pct > 100 ? "estourou" : pct >= 80 ? "alerta" : "");
-  contar($("orcPrevisto"), previsto);
-  contar($("orcGasto"), gasto);
-  contar($("orcResta"), resta);
-
-  // Quanto dá para gastar por dia até o fim do mês (só no mês atual)
-  const hoje = new Date();
-  if (mes === chaveMes(hoje) && resta > 0) {
-    const ultimo = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
-    const dias = ultimo - hoje.getDate() + 1;
-    $("orcDia").textContent = `Dá para gastar ${dinheiro(resta / dias)} por dia nos próximos ${dias} dia${dias > 1 ? "s" : ""}.`;
-  } else {
-    $("orcDia").textContent = "";
-  }
-
-  $("listaOrc").innerHTML = itens.map(({ o, gasto }, i) => {
-    const p = o.valor ? Math.round((gasto / o.valor) * 100) : 0;
-    const estado = p > 100 ? "estourou" : p >= 80 ? "alerta" : "";
-    const resto = o.valor - gasto;
+  const hoje = hojeISO();
+  $("listaCartoes").innerHTML = config.cartoes.map((c, i) => {
+    const compras = lancamentos
+      .filter((l) => l.tipo === "saida" && l.cartao === c.id && mesDaFatura(c, l.data) === mes)
+      .sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
+    const total = compras.reduce((s, l) => s + l.valor, 0);
+    const fatura = lancamentos.find((l) => l.id === c.id * 10000 + numeroMes(mes));
+    const [a, m] = mes.split("-").map(Number);
+    const vence = `${String(Math.min(c.vencimento, new Date(a, m, 0).getDate())).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
+    const sit = fatura ? situacao(fatura) : "";
+    const etiqueta = sit ? `<span class="pill ${sit}">${TEXTO_SITUACAO[sit]}</span>` : "";
+    const lista = compras.map((l) => `
+      <li data-id="${l.id}">
+        <span>${new Date(l.data + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>
+        <b>${seguro(l.descricao || l.categoria)}</b>
+        <em>${dinheiro(l.valor)}</em>
+      </li>`).join("");
     return `
-      <li class="meta orc ${estado}" data-id="${o.id}" style="--i:${i}">
+      <li class="meta cartao-item" data-id="${c.id}" style="--i:${i};--c:${c.cor || corPorNome(c.nome)}">
         <div class="cabeca">
-          <b>${iconeDe("saida", o.categoria)} ${seguro(o.nome)}</b>
+          <b>${desenharIcone("i:cartao", c.cor || corPorNome(c.nome))} ${seguro(c.nome)}</b>
           <span class="acoes-mini">
-            <button class="botao-mini" data-acao="editar" aria-label="Editar">${svg("lapis")}</button>
-            <button class="botao-mini" data-acao="apagar" aria-label="Apagar">${svg("lixeira")}</button>
+            <button class="botao-mini" data-acao="editar" aria-label="Editar cartão">${svg("lapis")}</button>
+            <button class="botao-mini" data-acao="apagar" aria-label="Apagar cartão">${svg("lixeira")}</button>
           </span>
         </div>
-        <div class="trilho"><div class="cheio ${estado}" data-w="${Math.min(100, p)}"></div></div>
-        <div class="numeros">
-          <span>${dinheiro(gasto)} de ${dinheiro(o.valor)}</span>
-          <span class="${resto < 0 ? "vermelho" : ""}">${resto >= 0 ? "Resta " + dinheiro(resto) : "Passou " + dinheiro(-resto)}</span>
-        </div>
-        <button class="botao secundario lancar" data-acao="lancar">${svg("mais")} Lançar gasto</button>
+        <p class="valor-fatura">${dinheiro(total)}</p>
+        <p class="dica" style="margin:0">Fatura de ${nomeMes(mesVisto)} · paga em ${vence} ${etiqueta}</p>
+        <p class="dica" style="margin:2px 0 8px">${c.fechamento === c.vencimento ? `Fecha e paga dia ${c.vencimento}` : `Fecha dia ${c.fechamento} · paga dia ${c.vencimento}`}</p>
+        ${compras.length ? `<ul class="compras">${lista}</ul>` : `<p class="dica">Nenhuma compra nesta fatura.</p>`}
+        <button class="botao secundario lancar" data-acao="compra">${svg("mais")} Compra no ${seguro(c.nome)}</button>
       </li>`;
   }).join("");
-  $("vazioOrc").style.display = itens.length ? "none" : "block";
-
-  // Categorias para a caixinha do formulário (+ opção de criar nova)
-  const atual = $("orcCat").value;
-  $("orcCat").innerHTML = `<option value="__nova">+ Nova (usa o nome)</option>` +
-    config.categorias.saida.map((c) => `<option value="${seguro(c.nome)}">${iconeTexto("saida", c.nome)}${seguro(c.nome)}</option>`).join("");
-  if (atual) $("orcCat").value = atual;
 }
 
-// Ao digitar o nome, escolhe a categoria com o mesmo nome (se existir)
-$("orcNome").addEventListener("input", () => {
-  const nome = $("orcNome").value.trim().toLowerCase();
-  const c = config.categorias.saida.find((x) => x.nome.toLowerCase() === nome);
-  $("orcCat").value = c ? c.nome : "__nova";
-});
-
-$("formOrc").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const nome = $("orcNome").value.trim();
-  const valor = lerValor($("orcValor").value);
-  if (!(valor > 0)) return aviso("Digite um valor válido.");
-  if (config.orcamento.some((o) => o.nome.toLowerCase() === nome.toLowerCase())) return aviso("Já existe um previsto com esse nome.");
-  let categoria = $("orcCat").value;
-  if (categoria === "__nova") {
-    // Cria uma categoria de saída com o mesmo nome
-    categoria = nome;
-    if (!config.categorias.saida.some((c) => c.nome === nome)) {
-      config.categorias.saida.push({ nome, icone: "i:" + (MAPA_CATEGORIAS[nome] || "caixa") });
-    }
-  }
-  config.orcamento.push({ id: novoId(), nome, valor: Math.round(valor * 100) / 100, categoria });
-  $("orcNome").value = $("orcValor").value = "";
-  $("orcCat").value = "__nova";
-  salvar();
-  aviso(`${nome} adicionado ao previsto`, "check");
-  desenharEditorCategorias();
-  atualizar();
-});
-
-$("listaOrc").addEventListener("click", async (e) => {
-  const card = e.target.closest(".orc");
+$("listaCartoes").addEventListener("click", async (e) => {
+  const card = e.target.closest(".cartao-item");
   if (!card) return;
-  const o = config.orcamento.find((x) => x.id === Number(card.dataset.id));
-  const acao = e.target.closest("[data-acao]")?.dataset.acao || "lancar";
-
-  if (acao === "lancar") {
-    // Abre o formulário já com a categoria certa: é só digitar o valor
-    abrirForm(null, { titulo: `Gasto em ${o.nome}`, categoria: o.categoria, descricao: o.nome });
+  const c = cartaoPorId(Number(card.dataset.id));
+  // Tocar numa compra: abre para editar
+  const compra = e.target.closest(".compras li");
+  if (compra) return abrirForm(lancamentos.find((l) => l.id === Number(compra.dataset.id)));
+  const acao = e.target.closest("[data-acao]")?.dataset.acao;
+  if (acao === "compra") {
+    abrirForm(null, { titulo: "Compra no " + c.nome, cartao: c.id, descricao: "" });
   } else if (acao === "apagar") {
-    if (!await confirmar(`Tirar "${o.nome}" do previsto?\nOs gastos já lançados continuam.`, "Tirar", true)) return;
-    config.orcamento = config.orcamento.filter((x) => x !== o);
+    if (!await confirmar(`Apagar o cartão "${c.nome}"?\nAs compras viram gastos comuns e as faturas não pagas somem de Contas.`, "Apagar", true)) return;
+    lancamentos.forEach((l) => { if (l.cartao === c.id) l.cartao = null; });
+    config.cartoes = config.cartoes.filter((x) => x !== c);
     salvar(); atualizar();
-  } else {
-    const v = await pedir(`Valor previsto por mês para "${o.nome}":`, o.valor.toFixed(2).replace(".", ","), "decimal", 15);
-    if (v === null) return;
-    const valor = lerValor(v);
-    if (!(valor > 0)) return aviso("Valor inválido.");
-    o.valor = Math.round(valor * 100) / 100;
+  } else if (acao === "editar") {
+    const nome = await pedir("Nome do cartão:", c.nome, "text", 25);
+    if (nome === null || !nome.trim()) return;
+    const fecha = parseInt(await pedir("Dia em que a fatura FECHA:", String(c.fechamento), "numeric", 2));
+    if (!(fecha >= 1 && fecha <= 31)) return aviso("Dia inválido.");
+    const vence = parseInt(await pedir("Dia em que você PAGA a fatura:", String(c.vencimento), "numeric", 2));
+    if (!(vence >= 1 && vence <= 31)) return aviso("Dia inválido.");
+    Object.assign(c, { nome: nome.trim(), fechamento: fecha, vencimento: vence });
     salvar(); atualizar();
-    aviso("Previsto atualizado", "check");
+    aviso("Cartão atualizado", "check");
   }
+});
+
+$("formCartao").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const fecha = parseInt($("cartaoFecha").value), vence = parseInt($("cartaoVence").value);
+  if (!(fecha >= 1 && fecha <= 31 && vence >= 1 && vence <= 31)) return aviso("Os dias precisam ser de 1 a 31.");
+  const id = Math.max(0, ...config.cartoes.map((c) => c.id)) + 1;
+  config.cartoes.push({ id, nome: $("cartaoNome").value.trim(), fechamento: fecha, vencimento: vence, cor: PALETA[id % PALETA.length] });
+  $("cartaoNome").value = $("cartaoFecha").value = $("cartaoVence").value = "";
+  salvar(); atualizar();
+  aviso("Cartão adicionado", "check");
 });
 
 // Troca de aba por código (usado pelo aviso de vencimento)
@@ -1613,6 +1577,7 @@ preencherIcones();
 migrarIcones();
 aplicarTema();
 migrarPago();
+migrarGastos();
 garantirCatReceb();
 $("catIcone").innerHTML = svg($("catIcone").dataset.valor);
 $("recebData").value = hojeISO();
