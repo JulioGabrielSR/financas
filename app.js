@@ -69,10 +69,52 @@ function carregar(chave, padrao) {
   try { return JSON.parse(localStorage.getItem(chave)) || padrao; }
   catch { return padrao; }
 }
+// Salva no celular e (se estiver logado) envia as mudanças para a nuvem
 function salvar() {
+  salvarLocal();
+  if (window.nuvem) window.nuvem.enviar();
+}
+function salvarLocal() {
   localStorage.setItem(CHAVE, JSON.stringify(lancamentos));
   localStorage.setItem(CHAVE_METAS, JSON.stringify(metas));
   localStorage.setItem(CHAVE_CONFIG, JSON.stringify(config));
+}
+
+// ----- PONTE COM A NUVEM (usada pelo nuvem.js) -----
+// Parte das configurações que é compartilhada com a casa
+// (tema, cor, PIN e olho continuam só neste celular)
+function obterEstado() {
+  return {
+    lancamentos, metas,
+    comp: { categorias: config.categorias, fixas: config.fixas, orcamento: config.orcamento }
+  };
+}
+// Recebe os dados que vieram da nuvem e redesenha a tela
+function aplicarDaNuvem(dados) {
+  if (dados.lancamentos) lancamentos = dados.lancamentos;
+  if (dados.metas) metas = dados.metas;
+  if (dados.comp) {
+    if (dados.comp.categorias && dados.comp.categorias.saida) config.categorias = dados.comp.categorias;
+    if (Array.isArray(dados.comp.fixas)) config.fixas = dados.comp.fixas;
+    if (Array.isArray(dados.comp.orcamento)) config.orcamento = dados.comp.orcamento;
+    migrarIcones();
+    garantirCatReceb();
+  }
+  salvarLocal();
+  desenharEditorCategorias();
+  atualizar();
+}
+// Ao sair da conta: limpa os dados deste celular (eles continuam na nuvem)
+function limparDadosLocais() {
+  lancamentos = [];
+  metas = [];
+  config.categorias = JSON.parse(JSON.stringify(CATEGORIAS_PADRAO));
+  config.fixas = [];
+  config.orcamento = [];
+  garantirCatReceb();
+  salvarLocal();
+  desenharEditorCategorias();
+  atualizar();
 }
 
 // ----- FORMATAÇÃO -----

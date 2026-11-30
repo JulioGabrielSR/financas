@@ -14,6 +14,38 @@
 </head>
 <body>
 
+  <!-- ===== TELA DE LOGIN E CASA (nuvem) ===== -->
+  <div id="telaLogin" class="tela-login" hidden>
+    <div class="caixa-login">
+      <div class="logo-login"><i data-ic="carteira"></i></div>
+      <h1>Minhas Finanças</h1>
+
+      <!-- Passo 1: entrar ou criar conta -->
+      <form id="formLogin">
+        <p class="dica">Entre para sincronizar entre os celulares.</p>
+        <input id="loginEmail" type="email" placeholder="E-mail" autocomplete="email" required>
+        <input id="loginSenha" type="password" placeholder="Senha (mínimo 6 letras/números)" autocomplete="current-password" minlength="6" required>
+        <button class="botao" data-modo="entrar">Entrar</button>
+        <button type="button" id="botaoCriarConta" class="botao secundario">Criar conta</button>
+        <button type="button" id="botaoEsqueci" class="link">Esqueci a senha</button>
+      </form>
+
+      <!-- Passo 2: criar uma casa ou entrar na casa de alguém -->
+      <div id="passoCasa" hidden>
+        <p class="dica">A "casa" é onde ficam as finanças compartilhadas.</p>
+        <button type="button" id="botaoCriarCasa" class="botao">Criar minha casa</button>
+        <p class="ou">ou entre na casa de outra pessoa</p>
+        <form id="formEntrarCasa" class="linha-form">
+          <input id="codigoCasa" type="text" placeholder="Código (ex.: K7P2QX)" maxlength="6" autocapitalize="characters" required>
+          <button class="botao mini">Entrar</button>
+        </form>
+        <button type="button" id="botaoSairLogin" class="link">Sair desta conta</button>
+      </div>
+
+      <p id="loginErro" class="erro-login"></p>
+    </div>
+  </div>
+
   <!-- ===== TELA DE BLOQUEIO (PIN) ===== -->
   <div id="bloqueio" class="bloqueio" hidden>
     <p class="cadeado"><i data-ic="cadeado"></i></p>
@@ -221,6 +253,16 @@
       <label class="campo">Cor principal</label>
       <div id="cores" class="cores"></div>
 
+      <h2>Conta e casa</h2>
+      <div class="cartao-form conta-info">
+        <p>Conta: <b id="contaEmail">—</b></p>
+        <p>Código da casa: <b id="contaCodigo" class="codigo">—</b></p>
+        <p class="dica">Passe esse código para a outra pessoa entrar na casa. <span id="contaMembros"></span></p>
+        <p id="contaSync" class="dica"></p>
+        <button type="button" id="compartilharCodigo" class="botao secundario">Compartilhar código</button>
+        <button type="button" id="sairConta" class="botao perigo">Sair da conta</button>
+      </div>
+
       <h2>Segurança</h2>
       <button id="definirPin" class="botao secundario">Definir PIN</button>
       <button id="removerPin" class="botao perigo" hidden>Remover PIN</button>
@@ -318,5 +360,7 @@
 
   <script src="icones.js"></script>
   <script src="app.js"></script>
+  <!-- Sincronização com a nuvem (Firebase) -->
+  <script type="module" src="nuvem.js"></script>
 </body>
 </html>

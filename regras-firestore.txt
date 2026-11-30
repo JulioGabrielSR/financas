@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// Regras de segurança do banco do app Minhas Finanças.
+// Colar em: Firebase > Firestore Database > aba Regras > Publicar.
+// Resumo: só quem está logado E é membro da casa vê e mexe nos dados dela.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+    function membro(casaId) {
+      return logado() &&
+        request.auth.uid in get(/databases/$(database)/documents/casas/$(casaId)).data.membros;
+    }
+
+    // Perfil: cada um só mexe no seu (guarda qual casa a pessoa usa)
+    match /usuarios/{uid} {
+      allow read, write: if logado() && request.auth.uid == uid;
+    }
+
+    // Convites: quem tem o código descobre a casa; só o dono cria/apaga
+    match /convites/{codigo} {
+      allow get: if logado();
+      allow create: if logado() && request.resource.data.dono == request.auth.uid;
+      allow delete: if logado() && resource.data.dono == request.auth.uid;
+    }
+
+    match /casas/{casaId} {
+      // Ver a casa: só membros
+      allow get: if logado() && request.auth.uid in resource.data.membros;
+      // Criar casa: a pessoa vira dona e único membro
+      allow create: if logado()
+        && request.resource.data.dono == request.auth.uid
+        && request.resource.data.membros == [request.auth.uid];
+      // Alterar: membros podem; quem tem o convite só pode SE adicionar (até 5 pessoas)
+      allow update: if logado() && (
+        request.auth.uid in resource.data.membros ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membros']) &&
+          request.resource.data.membros.hasAll(resource.data.membros) &&
+          request.resource.data.membros.size() == resource.data.membros.size() + 1 &&
+          request.auth.uid in request.resource.data.membros &&
+          request.resource.data.membros.size() <= 5
+        )
+      );
+
+      // Lançamentos, metas e configurações da casa: só membros
+      match /{colecao}/{item} {
+        allow read, write: if membro(casaId);
+      }
+    }
+  }
+}
