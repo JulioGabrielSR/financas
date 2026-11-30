@@ -25,9 +25,12 @@
   <!-- ===== TOPO: mês e saldo ===== -->
   <header class="topo">
     <div class="mes">
+      <span></span>
       <button id="mesAnterior" aria-label="Mês anterior"><i data-ic="esquerda"></i></button>
       <span id="mesAtual">Mês</span>
       <button id="mesSeguinte" aria-label="Próximo mês"><i data-ic="direita"></i></button>
+      <!-- Engrenagem: abre os Ajustes -->
+      <button id="abrirAjustes" class="engrenagem" aria-label="Ajustes"><i data-ic="ajustes"></i></button>
     </div>
     <!-- Cartão colorido com o saldo -->
     <div class="cartao-saldo">
@@ -56,6 +59,42 @@
       <p id="infoBusca" class="dica" hidden></p>
       <ul id="lista" class="lista"></ul>
       <p id="vazio" class="vazio">Nenhum lançamento neste mês.<br>Toque no <b>+</b> para adicionar.</p>
+    </section>
+
+    <!-- ===== ABA: ORÇAMENTO (gastos previstos do mês) =====
+         O previsto NÃO entra no saldo. Só entra o que você lança de verdade. -->
+    <section id="abaOrcamento" class="aba">
+      <div class="cartao-contas cartao-orc">
+        <div class="cabeca"><b id="orcTitulo">Previsto do mês</b><span id="orcPct">0%</span></div>
+        <div class="trilho"><div id="orcBarra" class="cheio" data-w="0"></div></div>
+        <div class="trio">
+          <div><small>Previsto</small><b id="orcPrevisto">R$ 0,00</b></div>
+          <div><small>Já gastei</small><b id="orcGasto">R$ 0,00</b></div>
+          <div><small>Resta</small><b id="orcResta">R$ 0,00</b></div>
+        </div>
+        <p id="orcDia" class="dica"></p>
+      </div>
+
+      <h2>Gastos previstos</h2>
+      <p class="dica">Toque em um item para lançar o que gastou (ex.: R$ 50 no posto).</p>
+      <ul id="listaOrc" class="metas"></ul>
+      <p id="vazioOrc" class="vazio">Nenhum gasto previsto ainda.<br>Adicione abaixo (ex.: Gasolina, R$ 600).</p>
+
+      <h2>Adicionar gasto previsto</h2>
+      <form id="formOrc" class="cartao-form">
+        <label>Nome
+          <input id="orcNome" type="text" placeholder="Ex.: Gasolina" maxlength="30" required>
+        </label>
+        <div class="duas">
+          <label>Valor no mês (R$)
+            <input id="orcValor" type="text" inputmode="decimal" placeholder="600,00" required>
+          </label>
+          <label>Categoria
+            <select id="orcCat"></select>
+          </label>
+        </div>
+        <button class="botao">+ Adicionar</button>
+      </form>
     </section>
 
     <!-- ===== ABA: CONTAS (a pagar, parcelas e contas fixas) ===== -->
@@ -217,11 +256,11 @@
   <!-- ===== MENU DE BAIXO ===== -->
   <nav class="menu">
     <button data-aba="abaLista" class="ativo"><i data-ic="extrato"></i><span>Extrato</span></button>
+    <button data-aba="abaOrcamento"><i data-ic="medidor"></i><span>Previsto</span></button>
     <button data-aba="abaContas"><i data-ic="recibo"></i><span>Contas</span></button>
     <button data-aba="abaRecebidos"><i data-ic="carteira"></i><span>Recebidos</span></button>
     <button data-aba="abaCategorias"><i data-ic="grafico"></i><span>Resumo</span></button>
     <button data-aba="abaMetas"><i data-ic="alvo"></i><span>Metas</span></button>
-    <button data-aba="abaAjustes"><i data-ic="ajustes"></i><span>Ajustes</span></button>
   </nav>
 
   <!-- ===== JANELA DE NOVO LANÇAMENTO ===== -->

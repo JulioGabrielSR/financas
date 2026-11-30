@@ -226,6 +226,28 @@ input:focus, select:focus { border-color: var(--destaque); box-shadow: 0 0 0 4px
 #listaFixas li small { margin: 0; }
 #formFixa { margin-top: 6px; }
 
+/* ===== ABA PREVISTO (orçamento) ===== */
+.trio { display: flex; gap: 8px; margin-top: 4px; }
+.trio div { flex: 1; text-align: center; background: var(--cartao2); border-radius: 12px; padding: 8px 4px; }
+.trio small { display: block; font-size: .72rem; color: var(--apagado); }
+.trio b { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.cartao-orc .dica { margin: 10px 0 0; text-align: center; }
+.cartao-orc .dica:empty { display: none; }
+.cartao-orc .cabeca span { color: var(--destaque); }
+/* Barras: verde normal, amarela a partir de 80%, vermelha quando passa */
+.cheio.alerta { background: linear-gradient(90deg, var(--amarelo), #fbbf24) !important; }
+.cheio.estourou { background: linear-gradient(90deg, var(--vermelho), #fb7185) !important; }
+.orc { cursor: pointer; }
+.orc.estourou { box-shadow: 0 0 0 2px color-mix(in srgb, var(--vermelho) 60%, transparent), var(--sombra); }
+.orc .acoes-mini { display: flex; gap: 2px; }
+.orc .lancar { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 0; padding: 10px; }
+.orc .lancar .ic { width: 18px; height: 18px; stroke-width: 2.5; }
+
+/* Engrenagem do topo */
+.mes { display: grid !important; grid-template-columns: 40px 40px 1fr 40px 40px; gap: 0; }
+.mes #mesAtual { text-align: center; }
+.engrenagem.ativo { background: var(--destaque); color: #fff; }
+
 /* ===== ABA RECEBIDOS ===== */
 .cartao-receb {
   display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;

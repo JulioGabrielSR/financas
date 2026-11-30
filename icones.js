@@ -10,6 +10,7 @@ const ICONES = {
   carteira:  '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10.5h18"/><path d="M16 15h2"/><path d="M6.5 6l9.5-3 1 3"/>',
   grafico:   '<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-8"/>',
   alvo:      '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  medidor:   '<path d="M3.5 17a9 9 0 1 1 17 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.6"/><path d="M6 19h12"/>',
   ajustes:   '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   olho:      '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   olhoFechado: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -87,7 +88,8 @@ const MAPA_CATEGORIAS = {
   "Freelance": "maleta", "Canal/Lives": "camera", "Presente": "presente",
   "Cartão de crédito": "cartao", "Impostos": "recibo", "Empréstimos": "banco", "Família": "familia",
   "Pets": "pata", "Beleza": "tesoura", "Recebimento": "dinheiro",
-  "Incentive": "megafone", "Cinefy": "filme", "YouTube": "play", "Twitch": "chat"
+  "Incentive": "megafone", "Cinefy": "filme", "YouTube": "play", "Twitch": "chat",
+  "Gasolina": "combustivel", "Farmácia": "saude", "Carnes": "carrinho", "Combustível": "combustivel"
 };
 
 // Cores fixas para algumas categorias (as outras recebem uma cor pelo nome)

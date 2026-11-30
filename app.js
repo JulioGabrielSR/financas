@@ -54,7 +54,7 @@ const CHAVE_CONFIG = "financas-config";
 let lancamentos = carregar(CHAVE, []);     // { id, tipo, valor, descricao, categoria, data, grupo?, meta? }
 let metas = carregar(CHAVE_METAS, []);     // { id, nome, alvo, guardado }
 let config = Object.assign(
-  { tema: "auto", oculto: false, pin: null, categorias: CATEGORIAS_PADRAO, fixas: [] },
+  { tema: "auto", oculto: false, pin: null, categorias: CATEGORIAS_PADRAO, fixas: [], orcamento: [] },
   carregar(CHAVE_CONFIG, {})
 );
 let mesVisto = new Date();   // mês mostrado na tela
@@ -222,6 +222,7 @@ function atualizar() {
   desenharCategorias(doMes);
   desenharAno();
   desenharMetas();
+  desenharOrcamento(doMes);
   animarAba(document.querySelector(".aba.ativa"));
 }
 
@@ -699,16 +700,19 @@ function atualizarDicaParcelas() {
 $("parcelas").addEventListener("input", atualizarDicaParcelas);
 $("valor").addEventListener("input", atualizarDicaParcelas);
 
-function abrirForm(lanc) {
+// preset (opcional): { titulo, categoria, descricao } — usado pela aba Previsto
+function abrirForm(lanc, preset) {
   editandoId = lanc ? lanc.id : null;
-  $("tituloForm").textContent = lanc ? "Editar lançamento" : "Novo lançamento";
+  $("tituloForm").textContent = lanc ? "Editar lançamento" : preset ? preset.titulo : "Novo lançamento";
   $("excluir").hidden = !lanc;
   const tipo = lanc ? lanc.tipo : "saida";
   document.querySelector(`input[name="tipo"][value="${tipo}"]`).checked = true;
-  preencherCategorias(tipo, lanc && lanc.categoria);
+  preencherCategorias(tipo, lanc ? lanc.categoria : preset && preset.categoria);
   preencherRapidos(tipo);
+  if (preset) $("rapidos").innerHTML = "";
   $("valor").value = lanc ? lanc.valor.toFixed(2).replace(".", ",") : "";
-  $("descricao").value = lanc ? lanc.descricao : "";
+  $("descricao").value = lanc ? lanc.descricao : preset ? preset.descricao : "";
+  if (preset) setTimeout(() => $("valor").focus(), 100);
   $("data").value = lanc ? lanc.data : hojeISO();
   $("parcelas").value = 1;
   $("pago").checked = lanc ? !!lanc.pago : $("data").value <= hojeISO();
@@ -778,7 +782,16 @@ $("form").addEventListener("submit", (e) => {
   }
   salvar();
   vibrar(15);
-  aviso(editandoId ? "Lançamento atualizado" : "Lançamento salvo", "check");
+  // Se a categoria tem gasto previsto, avisa quanto ainda resta no mês
+  const prev = dados.tipo === "saida" && config.orcamento.find((o) => o.categoria === dados.categoria);
+  if (prev) {
+    const gasto = gastoPrevisto(prev, dados.data.slice(0, 7));
+    const resta = prev.valor - gasto;
+    if (resta >= 0) aviso(`Salvo! Resta ${dinheiro(resta)} em ${prev.nome}`, "check");
+    else aviso(`Passou ${dinheiro(-resta)} do previsto em ${prev.nome}`, "alerta");
+  } else {
+    aviso(editandoId ? "Lançamento atualizado" : "Lançamento salvo", "check");
+  }
   // Vai para o mês do lançamento salvo
   mesVisto = new Date(dados.data + "T12:00");
   mesVisto.setDate(1);
@@ -831,18 +844,22 @@ $("mesSeguinte").addEventListener("click", () => { mesVisto.setMonth(mesVisto.ge
 // Olho: esconde/mostra os valores
 $("olho").addEventListener("click", () => { config.oculto = !config.oculto; salvar(); atualizar(); });
 
+// Mostra uma aba (pelo id da <section>)
+function mostrarAba(id) {
+  document.querySelectorAll(".menu button").forEach((x) => x.classList.toggle("ativo", x.dataset.aba === id));
+  document.querySelectorAll(".aba").forEach((x) => x.classList.remove("ativa"));
+  $(id).classList.add("ativa");
+  $("abrirAjustes").classList.toggle("ativo", id === "abaAjustes");
+  animarAba($(id));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  // O botão "+" só aparece no Extrato
+  $("abrirForm").style.display = id === "abaLista" ? "" : "none";
+}
 document.querySelectorAll(".menu button").forEach((b) =>
-  b.addEventListener("click", () => {
-    document.querySelectorAll(".menu button").forEach((x) => x.classList.remove("ativo"));
-    document.querySelectorAll(".aba").forEach((x) => x.classList.remove("ativa"));
-    b.classList.add("ativo");
-    $(b.dataset.aba).classList.add("ativa");
-    animarAba($(b.dataset.aba));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    // O botão "+" só aparece na aba de lançamentos
-    $("abrirForm").style.display = b.dataset.aba === "abaLista" ? "" : "none";
-  })
+  b.addEventListener("click", () => mostrarAba(b.dataset.aba))
 );
+// Engrenagem do topo abre os Ajustes
+$("abrirAjustes").addEventListener("click", () => mostrarAba("abaAjustes"));
 
 // =====================================================
 //  EDITOR DE CATEGORIAS (Ajustes)
@@ -1006,7 +1023,7 @@ $("removerPin").addEventListener("click", async () => {
 //  BACKUP
 // =====================================================
 $("exportar").addEventListener("click", () => {
-  const conteudo = { lancamentos, metas, categorias: config.categorias, fixas: config.fixas };
+  const conteudo = { lancamentos, metas, categorias: config.categorias, fixas: config.fixas, orcamento: config.orcamento };
   const arquivo = new Blob([JSON.stringify(conteudo, null, 2)], { type: "application/json" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(arquivo);
@@ -1048,12 +1065,24 @@ $("importar").addEventListener("change", async (e) => {
         const idsFixas = new Set(config.fixas.map((f) => f.id));
         config.fixas.push(...dados.fixas.filter((f) => !idsFixas.has(f.id)));
       }
+      // Gastos previstos novos do arquivo (pelo nome)
+      if (Array.isArray(dados.orcamento)) {
+        dados.orcamento.forEach((o) => {
+          if (!config.orcamento.some((x) => x.nome === o.nome)) config.orcamento.push(o);
+        });
+      }
+      // Lançamentos que o arquivo manda remover (ex.: previstos lançados por engano)
+      if (Array.isArray(dados.remover)) {
+        const tirar = new Set(dados.remover);
+        lancamentos = lancamentos.filter((l) => !tirar.has(l.id));
+      }
       aviso(`${novos.length} lançamentos adicionados`, "check");
     } else if (modo === "substituir" && await confirmar("Os dados atuais serão APAGADOS e trocados pelos do arquivo. Continuar?", "Substituir", true)) {
       lancamentos = dados.lancamentos;
       if (Array.isArray(dados.metas)) metas = dados.metas;
       if (dados.categorias && dados.categorias.saida) config.categorias = dados.categorias;
       if (Array.isArray(dados.fixas)) config.fixas = dados.fixas;
+      if (Array.isArray(dados.orcamento)) config.orcamento = dados.orcamento;
       aviso("Backup importado!");
     } else return;
 
@@ -1390,10 +1419,130 @@ $("graficoAno").addEventListener("click", (e) => {
   atualizar();
 });
 
-// Troca de aba por código (usado pelo aviso de vencimento)
-function irParaAba(id) {
-  document.querySelector(`.menu button[data-aba="${id}"]`).click();
+// =====================================================
+//  PREVISTO (orçamento do mês)
+//  { id, nome, valor, categoria }
+//  O valor previsto NÃO é lançamento: não mexe no saldo.
+//  "Já gastei" = soma das saídas lançadas naquela categoria no mês.
+// =====================================================
+function gastoPrevisto(o, mes) {
+  return lancamentos
+    .filter((l) => l.tipo === "saida" && l.categoria === o.categoria && l.data.startsWith(mes))
+    .reduce((s, l) => s + l.valor, 0);
 }
+
+function desenharOrcamento() {
+  const mes = chaveMes(mesVisto);
+  const itens = config.orcamento.map((o) => ({ o, gasto: gastoPrevisto(o, mes) }));
+  const previsto = itens.reduce((s, i) => s + i.o.valor, 0);
+  const gasto = itens.reduce((s, i) => s + i.gasto, 0);
+  const resta = itens.reduce((s, i) => s + Math.max(0, i.o.valor - i.gasto), 0);
+  const pct = previsto ? Math.round((gasto / previsto) * 100) : 0;
+
+  $("orcTitulo").textContent = "Previsto para " + nomeMes(mesVisto);
+  $("orcPct").textContent = pct + "% usado";
+  $("orcBarra").dataset.w = Math.min(100, pct);
+  $("orcBarra").className = "cheio " + (pct > 100 ? "estourou" : pct >= 80 ? "alerta" : "");
+  contar($("orcPrevisto"), previsto);
+  contar($("orcGasto"), gasto);
+  contar($("orcResta"), resta);
+
+  // Quanto dá para gastar por dia até o fim do mês (só no mês atual)
+  const hoje = new Date();
+  if (mes === chaveMes(hoje) && resta > 0) {
+    const ultimo = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+    const dias = ultimo - hoje.getDate() + 1;
+    $("orcDia").textContent = `Dá para gastar ${dinheiro(resta / dias)} por dia nos próximos ${dias} dia${dias > 1 ? "s" : ""}.`;
+  } else {
+    $("orcDia").textContent = "";
+  }
+
+  $("listaOrc").innerHTML = itens.map(({ o, gasto }, i) => {
+    const p = o.valor ? Math.round((gasto / o.valor) * 100) : 0;
+    const estado = p > 100 ? "estourou" : p >= 80 ? "alerta" : "";
+    const resto = o.valor - gasto;
+    return `
+      <li class="meta orc ${estado}" data-id="${o.id}" style="--i:${i}">
+        <div class="cabeca">
+          <b>${iconeDe("saida", o.categoria)} ${seguro(o.nome)}</b>
+          <span class="acoes-mini">
+            <button class="botao-mini" data-acao="editar" aria-label="Editar">${svg("lapis")}</button>
+            <button class="botao-mini" data-acao="apagar" aria-label="Apagar">${svg("lixeira")}</button>
+          </span>
+        </div>
+        <div class="trilho"><div class="cheio ${estado}" data-w="${Math.min(100, p)}"></div></div>
+        <div class="numeros">
+          <span>${dinheiro(gasto)} de ${dinheiro(o.valor)}</span>
+          <span class="${resto < 0 ? "vermelho" : ""}">${resto >= 0 ? "Resta " + dinheiro(resto) : "Passou " + dinheiro(-resto)}</span>
+        </div>
+        <button class="botao secundario lancar" data-acao="lancar">${svg("mais")} Lançar gasto</button>
+      </li>`;
+  }).join("");
+  $("vazioOrc").style.display = itens.length ? "none" : "block";
+
+  // Categorias para a caixinha do formulário (+ opção de criar nova)
+  const atual = $("orcCat").value;
+  $("orcCat").innerHTML = `<option value="__nova">+ Nova (usa o nome)</option>` +
+    config.categorias.saida.map((c) => `<option value="${seguro(c.nome)}">${iconeTexto("saida", c.nome)}${seguro(c.nome)}</option>`).join("");
+  if (atual) $("orcCat").value = atual;
+}
+
+// Ao digitar o nome, escolhe a categoria com o mesmo nome (se existir)
+$("orcNome").addEventListener("input", () => {
+  const nome = $("orcNome").value.trim().toLowerCase();
+  const c = config.categorias.saida.find((x) => x.nome.toLowerCase() === nome);
+  $("orcCat").value = c ? c.nome : "__nova";
+});
+
+$("formOrc").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nome = $("orcNome").value.trim();
+  const valor = lerValor($("orcValor").value);
+  if (!(valor > 0)) return aviso("Digite um valor válido.");
+  if (config.orcamento.some((o) => o.nome.toLowerCase() === nome.toLowerCase())) return aviso("Já existe um previsto com esse nome.");
+  let categoria = $("orcCat").value;
+  if (categoria === "__nova") {
+    // Cria uma categoria de saída com o mesmo nome
+    categoria = nome;
+    if (!config.categorias.saida.some((c) => c.nome === nome)) {
+      config.categorias.saida.push({ nome, icone: "i:" + (MAPA_CATEGORIAS[nome] || "caixa") });
+    }
+  }
+  config.orcamento.push({ id: novoId(), nome, valor: Math.round(valor * 100) / 100, categoria });
+  $("orcNome").value = $("orcValor").value = "";
+  $("orcCat").value = "__nova";
+  salvar();
+  aviso(`${nome} adicionado ao previsto`, "check");
+  desenharEditorCategorias();
+  atualizar();
+});
+
+$("listaOrc").addEventListener("click", async (e) => {
+  const card = e.target.closest(".orc");
+  if (!card) return;
+  const o = config.orcamento.find((x) => x.id === Number(card.dataset.id));
+  const acao = e.target.closest("[data-acao]")?.dataset.acao || "lancar";
+
+  if (acao === "lancar") {
+    // Abre o formulário já com a categoria certa: é só digitar o valor
+    abrirForm(null, { titulo: `Gasto em ${o.nome}`, categoria: o.categoria, descricao: o.nome });
+  } else if (acao === "apagar") {
+    if (!await confirmar(`Tirar "${o.nome}" do previsto?\nOs gastos já lançados continuam.`, "Tirar", true)) return;
+    config.orcamento = config.orcamento.filter((x) => x !== o);
+    salvar(); atualizar();
+  } else {
+    const v = await pedir(`Valor previsto por mês para "${o.nome}":`, o.valor.toFixed(2).replace(".", ","), "decimal", 15);
+    if (v === null) return;
+    const valor = lerValor(v);
+    if (!(valor > 0)) return aviso("Valor inválido.");
+    o.valor = Math.round(valor * 100) / 100;
+    salvar(); atualizar();
+    aviso("Previsto atualizado", "check");
+  }
+});
+
+// Troca de aba por código (usado pelo aviso de vencimento)
+function irParaAba(id) { mostrarAba(id); }
 
 // ----- FUNCIONAR OFFLINE -----
 if ("serviceWorker" in navigator) {

@@ -14,6 +14,12 @@ FUNÇÕES
   Ao excluir uma parcela, o app pergunta se apaga todas.
 - Botões rápidos: na janela de lançamento aparecem as descrições que você
   mais usa. Toque num deles e depois em Salvar.
+- Previsto: quanto você PRETENDE gastar no mês (Gasolina 600, Farmácia 500...).
+  O previsto NÃO entra no saldo. Toque num item e digite o que gastou
+  (ex.: 50 no posto): isso vira um lançamento de verdade e a barra mostra
+  quanto já gastou e quanto resta. Fica amarela a partir de 80% e vermelha
+  quando passa do previsto.
+- ⚙ (engrenagem no topo): Ajustes.
 - 🧾 Contas: contas do mês por ordem de vencimento. Toque no círculo para
   marcar como paga. Em Extrato, a etiqueta "A pagar"/"Atrasada" também marca.
   No formulário, "Já está pago" (data de hoje/passada já vem ligado).
