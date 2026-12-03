@@ -1144,12 +1144,15 @@ function migrarGastos() {
   });
 }
 
-// Correção: a parcela do Sofá de dezembro/2026 é a ÚLTIMA (12/12).
-// Tira a parcela extra de janeiro/2027 que tinha sido importada a mais.
+// Correção: as parcelas do Sofá e do Pai Julio TERMINAM em dezembro/2026.
+// Tira as parcelas que ficaram a mais depois de dezembro.
 function corrigirSofa() {
   const dez = lancamentos.find((l) => l.id === 202612000008);
   if (dez && dez.descricao === "Parcela Sofá (11/12)") dez.descricao = "Parcela Sofá (12/12)";
-  lancamentos = lancamentos.filter((l) => l.id !== 202612000009);
+  const acabaEmDezembro = (l) =>
+    l.tipo === "saida" && l.data > "2026-12-31" &&
+    /^(parcela sof[aá]|pai julio)/i.test(l.descricao || "");
+  lancamentos = lancamentos.filter((l) => l.id !== 202612000009 && !acabaEmDezembro(l));
 }
 
 // Situação de uma conta: "paga", "hoje", "atrasada" ou "apagar" ("" se não for conta)
