@@ -1137,10 +1137,19 @@ function entraNosGastos(l) { return ehGasto(l) || (ehConta(l) && l.pago && !l.fa
 // Lançamentos antigos sem a marcação: contas fixas, parcelas e as contas
 // importadas do arquivo viram "conta"; o resto vira "gasto"
 function migrarGastos() {
+  corrigirSofa();
   lancamentos.forEach((l) => {
     if (l.tipo !== "saida" || typeof l.gasto === "boolean") return;
     l.gasto = !(l.fixa || l.grupo || l.meta || l.categoria === CAT_META || String(l.id).length < 13);
   });
+}
+
+// Correção: a parcela do Sofá de dezembro/2026 é a ÚLTIMA (12/12).
+// Tira a parcela extra de janeiro/2027 que tinha sido importada a mais.
+function corrigirSofa() {
+  const dez = lancamentos.find((l) => l.id === 202612000008);
+  if (dez && dez.descricao === "Parcela Sofá (11/12)") dez.descricao = "Parcela Sofá (12/12)";
+  lancamentos = lancamentos.filter((l) => l.id !== 202612000009);
 }
 
 // Situação de uma conta: "paga", "hoje", "atrasada" ou "apagar" ("" se não for conta)
