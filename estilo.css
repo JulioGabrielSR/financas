@@ -6,19 +6,19 @@
 
 /* ===== TEMA ESCURO (padrão) ===== */
 :root {
-  --fundo: #0a0f1c;
-  --topo: #0a0f1c;
-  --cartao: #151c2c;
-  --cartao2: #1c2538;
-  --borda: rgba(255,255,255,.07);
-  --texto: #f1f5f9;
-  --apagado: #8b95a7;
-  --verde: #22c55e;
-  --vermelho: #f43f5e;
-  --amarelo: #f59e0b;
-  --destaque: #6366f1;
-  --grad1: #6366f1;
-  --grad2: #a855f7;
+  --fundo: #0d0b1f;      /* tema NEON: fundo roxo-noite */
+  --topo: #0d0b1f;
+  --cartao: #1a1733;
+  --cartao2: #241f45;
+  --borda: #2c2752;
+  --texto: #eae6ff;
+  --apagado: #8d86b8;
+  --verde: #2de0a7;      /* verde-água neon */
+  --vermelho: #ff5c8a;
+  --amarelo: #ffc24d;
+  --destaque: #6d3df2;
+  --grad1: #6d3df2;
+  --grad2: #9b5cff;
   --sombra: 0 8px 24px rgba(0,0,0,.35);
   --raio: 16px;
   --mola: cubic-bezier(.34, 1.56, .64, 1); /* movimento com "pulinho" */
@@ -27,10 +27,10 @@
 
 /* ===== TEMA CLARO ===== */
 html[data-tema="claro"] {
-  --fundo: #f4f5fb;
-  --topo: #f4f5fb;
+  --fundo: #f3f2fa;
+  --topo: #f3f2fa;
   --cartao: #ffffff;
-  --cartao2: #f1f2f8;
+  --cartao2: #ecebf7;
   --borda: rgba(15,23,42,.07);
   --texto: #0f172a;
   --apagado: #64748b;
@@ -702,3 +702,42 @@ body { padding-bottom: 180px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* =====================================================
+   ESTILO "CARTEIRA" (dezembro/2026)
+   Cartões empilhados no topo, gastos agrupados por dia
+   em blocos, botão + redondo verde neon.
+   ===================================================== */
+.topo { text-align: left; }
+/* Cartão do saldo com 2 cartões "atrás" aparecendo em cima */
+.cartao-saldo {
+  margin-top: 22px; border-radius: 22px;
+  box-shadow:
+    0 -10px 0 -5px var(--grad2),
+    0 -20px 0 -10px #ff5c8a,
+    0 18px 34px -14px color-mix(in srgb, var(--grad1) 80%, transparent);
+}
+.saldo { font-size: 2.2rem; font-weight: 700; }
+.resumo > div { background: rgba(0,0,0,.18); backdrop-filter: none; }
+
+/* Lista: cada dia vira um bloco só, com linhas finas entre os gastos */
+#lista .dia { text-transform: uppercase; letter-spacing: .6px; font-size: .72rem; margin: 20px 6px 6px; }
+#lista .item {
+  margin: 0; border-radius: 0; box-shadow: none;
+  border-bottom: 1px solid var(--borda);
+}
+#lista .dia + .item { border-radius: 18px 18px 0 0; }
+#lista .item:has(+ .dia), #lista .item:last-child { border-radius: 0 0 18px 18px; border-bottom: 0; }
+#lista .dia + .item:has(+ .dia), #lista .dia + .item:last-child { border-radius: 18px; }
+#lista .item .icone { border-radius: 50%; width: 40px; height: 40px; flex-basis: 40px; }
+
+/* Botão + redondo, verde neon */
+.fab {
+  border-radius: 50%; background: var(--verde); color: #0d0b1f;
+  box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--verde) 70%, transparent);
+}
+html[data-tema="claro"] .fab { background: var(--destaque); color: #fff; }
+
+/* Menu de baixo mais "banco": sem fundo colorido no item ativo */
+.menu button.ativo { background: none; }
+html[data-tema="escuro"] .menu button.ativo i { color: var(--verde); }

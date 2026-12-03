@@ -191,9 +191,11 @@ function gastosPorCategoria(lista) {
 // =====================================================
 const midiaEscura = window.matchMedia("(prefers-color-scheme: dark)");
 function aplicarTema() {
+  // Visual novo (dez/2026): passa todo mundo para o Neon escuro uma vez só
+  if (config.visual !== 2) { config.visual = 2; config.cor = "neon"; config.tema = "escuro"; }
   const escuro = config.tema === "escuro" || (config.tema === "auto" && midiaEscura.matches);
   document.documentElement.dataset.tema = escuro ? "escuro" : "claro";
-  document.querySelector('meta[name="theme-color"]').content = escuro ? "#0a0f1c" : "#f4f5fb";
+  document.querySelector('meta[name="theme-color"]').content = escuro ? "#0d0b1f" : "#f3f2fa";
   $("tema").value = config.tema;
 
   // Cor principal (degradê do cartão, botões e destaques)
@@ -213,6 +215,7 @@ $("tema").addEventListener("change", (e) => { config.tema = e.target.value; salv
 
 // Opções de cor principal (a = início do degradê, b = fim). Pode adicionar mais.
 const CORES_TEMA = [
+  { id: "neon",    nome: "Neon",    a: "#6d3df2", b: "#9b5cff" },
   { id: "roxo",    nome: "Roxo",    a: "#6366f1", b: "#a855f7" },
   { id: "twitch",  nome: "Twitch",  a: "#7c3aed", b: "#9146ff" },
   { id: "azul",    nome: "Azul",    a: "#2563eb", b: "#06b6d4" },
@@ -422,8 +425,10 @@ function desenharLista(doMes) {
   let lista = (buscando ? lancamentos : doMes).filter(entraNosGastos);
   if (termo) lista = lista.filter((l) => (l.descricao + " " + l.categoria).toLowerCase().includes(termo));
   if (filtro) lista = lista.filter((l) => l.categoria === filtro);
-  // Do dia 1 para o fim do mês (datas mais antigas primeiro)
-  lista = [...lista].sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
+  // Mais recentes primeiro (igual extrato de banco)
+  lista = [...lista].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
+  const hoje = hojeISO();
+  const ontem = paraISO(new Date(Date.now() - 864e5));
 
   // Resumo da busca
   if (buscando) {
@@ -439,7 +444,8 @@ function desenharLista(doMes) {
       const d = new Date(l.data + "T12:00");
       const opcoes = { weekday: "long", day: "2-digit", month: "short" };
       if (buscando) opcoes.year = "numeric";
-      html += `<li class="dia">${maiuscula(d.toLocaleDateString("pt-BR", opcoes))}</li>`;
+      const nomeDia = l.data === hoje ? "Hoje" : l.data === ontem ? "Ontem" : maiuscula(d.toLocaleDateString("pt-BR", opcoes));
+      html += `<li class="dia">${nomeDia}</li>`;
       diaAnterior = l.data;
     }
     html += itemHTML(l, n, l.categoria + (l.cartao ? " · " + nomeCartao(l.cartao) : "") + (ehConta(l) ? " · conta paga" : ""));
