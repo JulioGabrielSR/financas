@@ -993,9 +993,7 @@ $("teclado").addEventListener("click", (e) => {
   desenharPontos();
   if (digitado.length === 4) {
     if (codigoPin(digitado) === config.pin) {
-      // Some com a tela de bloqueio suavemente
-      $("bloqueio").classList.add("saindo");
-      setTimeout(() => { $("bloqueio").hidden = true; $("bloqueio").classList.remove("saindo"); }, 350);
+      desbloquear();
     } else {
       $("pontos").classList.remove("erro");
       void $("pontos").offsetWidth; // reinicia a animação
@@ -1006,12 +1004,19 @@ $("teclado").addEventListener("click", (e) => {
     setTimeout(desenharPontos, 250);
   }
 });
+function desbloquear() {
+  // Some com a tela de bloqueio suavemente
+  $("bloqueio").classList.add("saindo");
+  setTimeout(() => { $("bloqueio").hidden = true; $("bloqueio").classList.remove("saindo"); }, 350);
+}
 function bloquear() {
   if (!config.pin) return;
   digitado = "";
   desenharPontos();
   if ($("janela").open) $("janela").close();
   $("bloqueio").hidden = false;
+  $("usarDigital").hidden = !digitalLigada();
+  if (digitalLigada()) pedirDigital();   // já abre o sensor sozinho
 }
 // Bloqueia de novo se o app ficar mais de 1 minuto em segundo plano
 let saiuEm = 0;
@@ -1023,7 +1028,72 @@ document.addEventListener("visibilitychange", () => {
 function atualizarBotoesPin() {
   $("definirPin").textContent = config.pin ? "Trocar PIN" : "Definir PIN";
   $("removerPin").hidden = !config.pin;
+  $("ligarDigital").hidden = !config.pin;
+  $("ligarDigital").textContent = digitalLigada() ? "Desligar digital" : "Destravar com digital";
+  $("dicaDigital").hidden = !config.pin;
+  $("dicaDigital").textContent = digitalLigada()
+    ? "Digital ligada neste celular. Se ela falhar, use o PIN."
+    : "Use a digital (ou Face ID) no lugar do PIN. Vale só para este celular.";
 }
+
+// =====================================================
+//  DIGITAL (WebAuthn): o próprio celular confere a digital
+//  e só avisa o app "é o dono". A digital nunca sai do celular.
+//  Fica guardada só NESTE aparelho (não vai para a nuvem).
+// =====================================================
+const CHAVE_DIGITAL = "financas-digital";
+function digitalLigada() { return !!localStorage.getItem(CHAVE_DIGITAL); }
+// Números aleatórios que o sensor pede (não precisam ser guardados)
+function aleatorio(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+function paraTexto(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function deTexto(txt) { return Uint8Array.from(atob(txt), (c) => c.charCodeAt(0)); }
+
+async function ligarDigital() {
+  const tem = window.PublicKeyCredential &&
+    await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
+  if (!tem) return aviso("Este celular não tem digital disponível para o app.");
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: aleatorio(32),
+      rp: { name: "Cofrinho" },
+      user: { id: aleatorio(16), name: "Cofrinho", displayName: "Cofrinho" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+      timeout: 60000,
+    } });
+    localStorage.setItem(CHAVE_DIGITAL, paraTexto(cred.rawId));
+    atualizarBotoesPin();
+    aviso("Digital ligada! Ela será pedida ao abrir o app.");
+  } catch (e) {
+    aviso("Não deu para ligar a digital.");
+  }
+}
+
+let pedindoDigital = false;
+async function pedirDigital() {
+  if (pedindoDigital || !digitalLigada()) return;
+  pedindoDigital = true;
+  try {
+    await navigator.credentials.get({ publicKey: {
+      challenge: aleatorio(32),
+      allowCredentials: [{ type: "public-key", id: deTexto(localStorage.getItem(CHAVE_DIGITAL)) }],
+      userVerification: "required",
+      timeout: 60000,
+    } });
+    desbloquear();
+  } catch (e) {
+    // Cancelou ou falhou: continua na tela, dá para tocar em "Usar digital" ou digitar o PIN
+  }
+  pedindoDigital = false;
+}
+$("usarDigital").addEventListener("click", pedirDigital);
+$("ligarDigital").addEventListener("click", () => {
+  if (digitalLigada()) {
+    localStorage.removeItem(CHAVE_DIGITAL);
+    atualizarBotoesPin();
+    aviso("Digital desligada. Agora só o PIN.");
+  } else ligarDigital();
+});
 $("definirPin").addEventListener("click", async () => {
   const pin = await pedir("Digite um PIN de 4 números:", "", "numeric", 4);
   if (pin === null) return;
@@ -1038,6 +1108,7 @@ $("removerPin").addEventListener("click", async () => {
   if (pin === null) return;
   if (codigoPin(pin) !== config.pin) return aviso("PIN errado.");
   config.pin = null;
+  localStorage.removeItem(CHAVE_DIGITAL);   // sem PIN, a digital também sai
   salvar(); atualizarBotoesPin();
 });
 

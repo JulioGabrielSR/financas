@@ -54,6 +54,8 @@
     <p>Digite seu PIN</p>
     <div id="pontos" class="pontos"></div>
     <div id="teclado" class="teclado"></div>
+    <!-- Destravar com a digital (só aparece se estiver ligada neste celular) -->
+    <button type="button" id="usarDigital" class="botao-digital" hidden><i data-ic="digital"></i> Usar digital</button>
   </div>
 
   <!-- ===== TOPO: mês e saldo ===== -->
@@ -247,6 +249,9 @@
       <h2>Segurança</h2>
       <button id="definirPin" class="botao secundario">Definir PIN</button>
       <button id="removerPin" class="botao perigo" hidden>Remover PIN</button>
+      <!-- Digital: só aparece depois de definir o PIN (o PIN é o plano B) -->
+      <button id="ligarDigital" class="botao secundario" hidden>Destravar com digital</button>
+      <p id="dicaDigital" class="dica" hidden></p>
 
       <h2>Categorias</h2>
       <p class="dica">Toque no lápis para renomear ou trocar o ícone.</p>

@@ -20,6 +20,7 @@ const ICONES = {
   lixeira:   '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/><path d="M10 11v5M14 11v5"/>',
   lapis:     '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   check:     '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  digital:   '<path d="M12 11v3a8 8 0 0 1-1.5 4.5"/><path d="M8.5 9.5a3.5 3.5 0 0 1 7 1.5v1a12 12 0 0 1-.8 4.5"/><path d="M6 12a6 6 0 0 1 11.2-3"/><path d="M5.2 16.5a10 10 0 0 0 .8-3.5"/><path d="M18 12.5a14 14 0 0 1-.6 4"/><path d="M4.5 8.5A8 8 0 0 1 19 7.5"/>',
   cadeado:   '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   sino:      '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
   alerta:    '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',

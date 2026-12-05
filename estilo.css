@@ -741,3 +741,11 @@ html[data-tema="claro"] .fab { background: var(--destaque); color: #fff; }
 /* Menu de baixo mais "banco": sem fundo colorido no item ativo */
 .menu button.ativo { background: none; }
 html[data-tema="escuro"] .menu button.ativo i { color: var(--verde); }
+
+/* Botão "Usar digital" na tela de bloqueio */
+.botao-digital {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+  padding: 12px 22px; border-radius: 30px; font-weight: 600;
+  background: color-mix(in srgb, var(--verde) 16%, transparent); color: var(--verde);
+}
+.botao-digital .ic { width: 24px; height: 24px; }
