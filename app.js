@@ -354,7 +354,9 @@ function perguntar(texto, botoes, campo) {
       $("perguntaBotoes").appendChild(el);
     });
     input.onkeydown = (e) => { if (e.key === "Enter") terminar(true); };
-    janela.onclose = () => resolver(null); // fechou pelo "voltar" do celular
+    // fechou pelo "voltar" do celular. Se a janela já está aberta de novo
+    // (ex.: "digite o PIN de novo"), é o aviso atrasado da janela anterior: ignora.
+    janela.onclose = () => { if (!janela.open) resolver(null); };
     janela.showModal();
     if (campo) setTimeout(() => input.focus(), 50);
   });
@@ -1028,12 +1030,13 @@ document.addEventListener("visibilitychange", () => {
 function atualizarBotoesPin() {
   $("definirPin").textContent = config.pin ? "Trocar PIN" : "Definir PIN";
   $("removerPin").hidden = !config.pin;
-  $("ligarDigital").hidden = !config.pin;
+  // O botão da digital aparece sempre; sem PIN, ele pede para criar um antes
+  $("ligarDigital").hidden = false;
   $("ligarDigital").textContent = digitalLigada() ? "Desligar digital" : "Destravar com digital";
-  $("dicaDigital").hidden = !config.pin;
+  $("dicaDigital").hidden = false;
   $("dicaDigital").textContent = digitalLigada()
     ? "Digital ligada neste celular. Se ela falhar, use o PIN."
-    : "Use a digital (ou Face ID) no lugar do PIN. Vale só para este celular.";
+    : "Use a digital no lugar do PIN. Vale só para este celular (o PIN fica de reserva).";
 }
 
 // =====================================================
@@ -1092,9 +1095,14 @@ $("ligarDigital").addEventListener("click", () => {
     localStorage.removeItem(CHAVE_DIGITAL);
     atualizarBotoesPin();
     aviso("Digital desligada. Agora só o PIN.");
+  } else if (!config.pin) {
+    // Sem PIN: cria o PIN primeiro (ele é o plano B se a digital falhar)
+    aviso("Primeiro crie um PIN de reserva.");
+    setTimeout(async () => { if (await definirPin()) ligarDigital(); }, 600);
   } else ligarDigital();
 });
-$("definirPin").addEventListener("click", async () => {
+$("definirPin").addEventListener("click", () => definirPin());
+async function definirPin() {
   const pin = await pedir("Digite um PIN de 4 números:", "", "numeric", 4);
   if (pin === null) return;
   if (!/^\d{4}$/.test(pin)) return aviso("O PIN precisa ter exatamente 4 números.");
@@ -1102,7 +1110,8 @@ $("definirPin").addEventListener("click", async () => {
   config.pin = codigoPin(pin);
   salvar(); atualizarBotoesPin();
   aviso("PIN definido! Ele será pedido ao abrir o app.");
-});
+  return true;
+}
 $("removerPin").addEventListener("click", async () => {
   const pin = await pedir("Digite o PIN atual para remover:", "", "numeric", 4);
   if (pin === null) return;
